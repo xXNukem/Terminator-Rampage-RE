@@ -116,7 +116,8 @@ void Session::run(const FrameObserver& observer) {
             start(game ? game->state.number % 32 + 1 : 1, true);
             ++floorLoads;
         }
-        update(options.headless ? 1. / 60. : std::min(.2, double(begin - previous) / 1e9));
+        const bool fixedStep = options.headless || options.fixedBench;
+        update(fixedStep ? 1. / 60. : std::min(.2, double(begin - previous) / 1e9));
         if (options.actionBench && game) {
             shots += game->state.player.flash > 0;
             for (const auto& door : game->floor().doors)

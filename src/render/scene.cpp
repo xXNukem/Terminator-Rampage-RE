@@ -189,12 +189,16 @@ struct Scene::View {
         if (!handle) {
             const auto& img = art.get(pose.file, int(frame));
             const vortex::sprites::IndexedImageSource image{source(img), img.width / 2, img.height};
-            std::size_t index = 0;
-            for (; index < resident.size(); ++index) {
-                const auto& texture = bank.images[index].texture;
-                if (resident[index].used != frameId && texture.width == img.width &&
-                    texture.height == img.height)
-                    break;
+            // Prefer a stale animation frame over an image still in use last
+            // frame. Evicting the first match can cascade into multiple uploads.
+            std::size_t index = resident.size();
+            auto oldest = frameId;
+            for (std::size_t i = 0; i < resident.size(); ++i) {
+                const auto& texture = bank.images[i].texture;
+                if (resident[i].used < oldest && texture.width == img.width && texture.height == img.height) {
+                    oldest = resident[i].used;
+                    index = i;
+                }
             }
             if (index == resident.size()) {
                 bank.appendIndexed(std::array{image}, [](const auto& entry, auto) { return entry; },
@@ -509,8 +513,12 @@ struct Scene::View {
             auto* handle = vortex::gpu::presenterDevice(renderer);
             if (!handle) return nullptr;
             if (!gpu) gpu = std::make_unique<Device>(handle);
+            auto deviceSampling = sampling;
+#ifdef VORTEX_REGIONAL_WORKERS
+            if (!discrete) deviceSampling.workers = &workers;
+#endif
             if (!gpu->materials.renderWithRegions(gpu->scene, camera, style, planes, {1, 0},
-                                                  materials.sources(), sampling))
+                                                  materials.sources(), deviceSampling))
                 return nullptr;
             return gpu->scene.colorTarget();
         };

@@ -3,7 +3,7 @@ set -euo pipefail
 out="$PWD/build/distribution"
 b="$out/mac"
 stage="$out/macos-universal"
-archive="$out/Terminator-Rampage-RE-0.1.0-beta.2-macOS-universal.zip"
+archive="$out/Terminator-Rampage-RE-0.1.0-beta.3-macOS-universal.zip"
 [[ -f "$out/sdk/lib/libSDL3.a" ]] || bash packaging/sdl-macos.sh
 cmake -S . -B "$b" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
     '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DSDL3_DIR="$out/sdk/lib/cmake/SDL3" \

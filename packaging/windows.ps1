@@ -3,7 +3,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $base = "$PWD/build/distribution"
 $build = "$base/win"
 $stage = "$base/windows-x64"
-$zip = "$base/Terminator-Rampage-RE-0.1.0-beta.2-Windows-x64.zip"
+$zip = "$base/Terminator-Rampage-RE-0.1.0-beta.3-Windows-x64.zip"
 if ((Test-Path $stage) -or (Test-Path $zip)) { throw "Move previous Windows package out of $base first" }
 New-Item -ItemType Directory -Force $base | Out-Null
 function Get-VerifiedArchive($Name, $Uri, $Digest) {

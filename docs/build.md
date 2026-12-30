@@ -1,8 +1,8 @@
 # Compilación y ejecución
 
-## Beta pública 0.1.0-beta.2
+## Beta pública 0.1.0-beta.3
 
-Para jugar, descarga el [ZIP de tu plataforma](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.2) y extráelo. Necesitas tu instalación original de DOS. La [guía de inicio](README-es.md) explica cómo elegir la carpeta y configurar el juego.
+Para jugar, descarga el [ZIP de tu plataforma](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.3) y extráelo. Necesitas tu instalación original de DOS. La [guía de inicio](README-es.md) explica cómo elegir la carpeta y configurar el juego.
 
 Para desarrollar se usan Git, CMake 3.21 o posterior, C++17 y SDL3 3.4 con el paquete de CMake. En una compilación nueva CMake descarga [Vortex Engine b700d5f](https://github.com/xXNukem/Vortex-Engine/tree/b700d5f6057e9f6d44f306c624266913fc1e2141) y aplica [el parche de renderizado](../packaging/vortex.patch) dentro del árbol de compilación. Vortex descarga ymfm. La primera configuración requiere conexión para ambas dependencias. Los archivos descargados se verifican por SHA-256. La huella histórica del manifiesto en macOS es `b7c9f59476efb45435276b96a2dae692c9b0abeed09412ca39eecc5c86de6ef3`.
 

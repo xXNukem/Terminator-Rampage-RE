@@ -11,7 +11,7 @@
 [![Vortex Engine](https://img.shields.io/badge/Powered_by-Vortex_Engine-b8cee5?style=for-the-badge&labelColor=101a2b)](https://github.com/xXNukem/Vortex-Engine)
 [![Public beta](https://img.shields.io/badge/Status-Public_Beta-dc3026?style=for-the-badge&labelColor=101a2b)](https://github.com/xXNukem/Terminator-Rampage-RE/releases)
 
-**[Download the beta](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.2)** · [Guía en español](docs/README-es.md) · [Report a bug](https://github.com/xXNukem/Terminator-Rampage-RE/issues)
+**[Download the beta](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.3)** · [Guía en español](docs/README-es.md) · [Report a bug](https://github.com/xXNukem/Terminator-Rampage-RE/issues)
 
 </div>
 
@@ -27,12 +27,12 @@ The port reads the levels, artwork, sounds, music and movies from your own DOS i
 
 **You need your own complete installation of the original DOS game.** Game files are not included.
 
-| System | Public beta 0.1.0-beta.2 | Launch |
+| System | Public beta 0.1.0-beta.3 | Launch |
 |---|---|---|
-| macOS 13 or later, Apple Silicon and Intel | [Download universal ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.2/Terminator-Rampage-RE-0.1.0-beta.2-macOS-universal.zip) | Open `TerminatorRampageRE.app` |
-| Windows x64 | [Download x64 ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.2/Terminator-Rampage-RE-0.1.0-beta.2-Windows-x64.zip) | Run `TerminatorRampageRE.exe` with `SDL3.dll` beside it |
+| macOS 13 or later, Apple Silicon and Intel | [Download universal ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.3/Terminator-Rampage-RE-0.1.0-beta.3-macOS-universal.zip) | Open `TerminatorRampageRE.app` |
+| Windows x64 | [Download x64 ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.3/Terminator-Rampage-RE-0.1.0-beta.3-Windows-x64.zip) | Run `TerminatorRampageRE.exe` with `SDL3.dll` beside it |
 
-1. Extract the entire ZIP. [SHA-256 checksums](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) are available for both downloads.
+1. Extract the entire ZIP. [SHA-256 checksums](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.3/SHA256SUMS.txt) are available for both downloads.
 2. Keep `GLOBAL.BSA`, `GAME.MIF`, `RAMPAGE.EXE` and the original FLC movies together. Place them beside the EXE or beside the .app bundle. Otherwise the game checks your saved folder, then asks you to choose one. An explicit `--data-dir DIR` takes priority. To change it later, launch with `--browse`.
 3. Start a new game, select a difficulty with the arrow keys and press Enter. Walk up to the first door and press **E**.
 
@@ -73,6 +73,7 @@ Press **O** on the main menu to open **Options**. Under **Gameplay → Movement*
 | `--renderer gpu --aspect auto` | Request GPU rendering at the display aspect ratio |
 | `--fps 0 --no-vsync` | Remove the application frame cap and disable VSync |
 | `--skip-intro` | Go straight to the main menu |
+| `--benchmark-action-fixed --frames 1800` | Repeat the [performance test](docs/frame-times.md) with a fixed simulation step |
 
 ## About Vortex Engine
 
@@ -80,7 +81,7 @@ Press **O** on the main menu to open **Options**. Under **Gameplay → Movement*
 
 ## Build from source
 
-Use Git, CMake 3.21 or newer, a C++17 compiler and SDL 3.4 or newer. The first build downloads Vortex and ymfm. Run these commands from the repository root.
+Use Git, CMake 3.21 or newer, a C++17 compiler and SDL 3.4 or newer. The first build downloads Vortex and ymfm. Use a fresh build directory after updates to `packaging/vortex.patch` so CMake applies it to a clean engine copy. Run these commands from the repository root.
 
 ### macOS
 

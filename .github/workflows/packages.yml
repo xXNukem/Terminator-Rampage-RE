@@ -40,7 +40,7 @@ jobs:
 
   publish:
     needs: package
-    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release v0.1.0-beta.2 [publish]')
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release v0.1.0-beta.3 [publish]')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -60,7 +60,7 @@ jobs:
             gh run download "$GITHUB_RUN_ID" -n "$platform" -D build/release-assets
           done
           cd build/release-assets
-          files=(Terminator-Rampage-RE-0.1.0-beta.2-{Windows-x64,macOS-universal}.zip)
+          files=(Terminator-Rampage-RE-0.1.0-beta.3-{Windows-x64,macOS-universal}.zip)
           for file in "${files[@]}"; do
             unzip -tq "$file"
             unzip -Z1 "$file" > entries.txt
@@ -71,6 +71,6 @@ jobs:
           done
           sha256sum "${files[@]}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          gh release create v0.1.0-beta.2 --target "$GITHUB_SHA" --latest \
-            --title "The Terminator: Rampage RE — Public Beta 2" \
-            --notes-file ../../packaging/beta2.md "${files[@]}" SHA256SUMS.txt
+          gh release create v0.1.0-beta.3 --target "$GITHUB_SHA" --latest \
+            --title "The Terminator: Rampage RE — Public Beta 3" \
+            --notes-file ../../packaging/beta3.md "${files[@]}" SHA256SUMS.txt

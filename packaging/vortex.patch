@@ -85,7 +85,7 @@ index 261f490..ad5b013 100644
          if (global) return renderer.render(view,style,*atlas_,resolve,&context,
              atlas_->tile(*slot(global->floor)),atlas_->tile(*slot(global->ceiling)),post);
 diff --git a/include/vortex/gpu/scene_renderer.h b/include/vortex/gpu/scene_renderer.h
-index 5003e88..a1cbbc7 100644
+index 5003e88..9fb520a 100644
 --- a/include/vortex/gpu/scene_renderer.h
 +++ b/include/vortex/gpu/scene_renderer.h
 @@ -1,5 +1,6 @@
@@ -122,20 +122,31 @@ index 5003e88..a1cbbc7 100644
      std::unique_ptr<Materials> flatFloor;
      std::uint32_t flatFloorColor{};
      void collectBanks(const first_person::SceneStyle&);
+@@ -54,6 +66,8 @@ private:
+     bool prepareLayers(const first_person::SceneStyle&);
+     SDL_GPUDevice* device;
+     SDL_GPUTextureFormat format;
++    struct RegionalRows;
++    std::unique_ptr<RegionalRows> regionalRows;
+     struct Lighting;
+     std::unique_ptr<Lighting> lighting;
+     Walls walls{device};
 diff --git a/include/vortex/gpu/walls.h b/include/vortex/gpu/walls.h
-index d83e7ad..83624fa 100644
+index d83e7ad..85d89a4 100644
 --- a/include/vortex/gpu/walls.h
 +++ b/include/vortex/gpu/walls.h
-@@ -5,6 +5,8 @@
+@@ -4,6 +4,10 @@
+ #include <SDL3/SDL_gpu.h>
  
  #include <vector>
- 
-+namespace vortex::first_person { struct WallSampling; }
++#include <memory>
 +
++namespace vortex::detail { class WorkerPool; }
++namespace vortex::first_person { struct WallSampling; }
+ 
  namespace vortex::gpu {
  class Materials;
- 
-@@ -17,6 +19,7 @@ struct WallDepthRun {
+@@ -17,6 +21,7 @@ struct WallDepthRun {
  
  // Atlas texel coordinates for one hit, resolved by the host from its material.
  struct WallTexels { int x, firstRow, rows; };
@@ -143,7 +154,7 @@ index d83e7ad..83624fa 100644
  using ResolveWall = WallTexels (*)(const void*, const RayHit&);
  
  // Main-thread wall pass. Device and bound atlas/sampler are borrowed.
-@@ -50,6 +53,11 @@ public:
+@@ -50,12 +55,25 @@ public:
      // On failure discard this batch and retry prepare before upload.
      bool prepare(const first_person::View&, ResolveWall, const void* context,
                   std::vector<double>& opaque, const first_person::SceneStyle&, std::vector<WallDepthRun>&);
@@ -155,6 +166,20 @@ index d83e7ad..83624fa 100644
      bool upload(SDL_GPUCommandBuffer*);
      void draw(SDL_GPUCommandBuffer*, SDL_GPURenderPass*, SDL_GPUTextureSamplerBinding) const;
      size_t uploadBytes() const;
+ private:
+     struct Column { float x, first, end, depth, top, rowsPerPixel, shade, texX, texY, rows, lightScale; };
+     friend class SceneRenderer;
++    bool prepareRanges(const first_person::View&, ResolveWall, const void*, std::vector<double>&,
++                       const first_person::SceneStyle&, std::vector<WallDepthRun>&, vortex::detail::WorkerPool&);
++    bool prepareColumns(const first_person::View&, ResolveWall, const void*, std::vector<double>*, int, int);
++    bool prepareMasks(const first_person::View&, ResolveWall, const void*, const std::vector<double>&,
++                      const first_person::SceneStyle&, std::vector<WallDepthRun>&, int, int);
++    std::vector<std::unique_ptr<Walls>> batches_;
++    std::vector<WallDepthRun> runs_;
++    int firstColumn_ = 0;
+     friend class SurfaceEffects;
+     struct LitColumn { Column base; float face, u, inverseHeight; };
+     std::vector<LitColumn> litColumns_;
 diff --git a/include/vortex/render/first_person/planes/plane_regions.h b/include/vortex/render/first_person/planes/plane_regions.h
 index 2e20490..f105f1d 100644
 --- a/include/vortex/render/first_person/planes/plane_regions.h
@@ -201,7 +226,7 @@ index 5e1d910..38926f7 100644
      std::vector<std::uint64_t> masks_, hitMasks_;
      std::vector<SegmentHit> intersections_;
 diff --git a/include/vortex/render/first_person/render_workers.h b/include/vortex/render/first_person/render_workers.h
-index a329286..70a7f43 100644
+index a329286..45a3559 100644
 --- a/include/vortex/render/first_person/render_workers.h
 +++ b/include/vortex/render/first_person/render_workers.h
 @@ -34,6 +34,10 @@ public:
@@ -215,6 +240,14 @@ index a329286..70a7f43 100644
      // For staged draws only. Use after the opaque scene and planes, before
      // sprites. Requires depth and wallDepthColumns initialized for this view.
      // Same borrowing, serialization and failure rules as render().
+@@ -61,6 +65,7 @@ public:
+                               std::size_t atlasSize);
+ 
+ private:
++    friend struct RegionalSampling;
+     friend struct vortex::perspective::Frame;
+     friend class vortex::lighting::Field;
+     std::unique_ptr<detail::WorkerPool> pool_;
 diff --git a/include/vortex/render/first_person/scene_renderer.h b/include/vortex/render/first_person/scene_renderer.h
 index e37dce2..fe8e90b 100644
 --- a/include/vortex/render/first_person/scene_renderer.h
@@ -322,7 +355,7 @@ index 5c2ed33..251fa22 100644
      float elevation = offset < 0 ? f.heights.y : f.heights.x;
      uint4 tile = offset < 0 ? f.ceilingTile : f.floorTile;
 diff --git a/src/vortex/gpu/scene_renderer.cpp b/src/vortex/gpu/scene_renderer.cpp
-index b57c15f..659527c 100644
+index b57c15f..74299c5 100644
 --- a/src/vortex/gpu/scene_renderer.cpp
 +++ b/src/vortex/gpu/scene_renderer.cpp
 @@ -3,6 +3,7 @@
@@ -333,7 +366,29 @@ index b57c15f..659527c 100644
  #include "vortex/gpu/diagnostics.h"
  #include "vortex/gpu/render_pass.h"
  #include "vortex/render/first_person/sprites/sprite_types.h"
-@@ -177,6 +178,14 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
+@@ -17,7 +18,21 @@
+ #include <utility>
+ #include <vector>
+ 
++#include "../render/worker_pool.h"
++#include "vortex/render/first_person/render_workers.h"
++#include <atomic>
++
++namespace vortex::first_person {
++detail::WorkerPool* RegionalSampling::pool() const {
++    return workers ? workers->pool_.get() : nullptr;
++}
++}
++
+ namespace vortex::gpu {
++struct SceneRenderer::RegionalRows {
++    std::vector<planes::RegionScratch> lanes;
++    std::vector<std::vector<planes::RegionInterval>> intervals;
++};
+ struct SceneRenderer::Lighting {
+     explicit Lighting(SDL_GPUDevice* d) : probes{d}, walls(d), planes(d) {}
+     detail::Buffer probes;
+@@ -177,6 +192,14 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
                                        const Materials& atlas,ResolveWall resolve,const void* context,
                                        const planes::RegionLayer& layer,const std::vector<RegionSlots>& slots,
                                        FisheyeEffect::Settings settings, PlaneTile background) {
@@ -348,7 +403,7 @@ index b57c15f..659527c 100644
      if (!first_person::validRegionalInputs(v,style,layer) || slots.size()!=layer.geometry.size())
          return SDL_SetError("Invalid regional scene or material count");
      const auto& backdrop = layer.backdrop;
-@@ -194,6 +203,48 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
+@@ -194,6 +217,48 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
      const auto& p=v.projection;
      const planes::Projection projection{p.width,p.height,v.planeAndSpriteFocal,p.eyeHeight,
                                          v.wallHeight,v.light,v.lightField};
@@ -397,7 +452,7 @@ index b57c15f..659527c 100644
      const auto append = [&](Planes::Group& group, const planes::Row& row, planes::RegionInterval run,int y) {
          const auto& materials = layer.materials[run.region];
          const auto& surface = row.ceiling ? materials.ceiling : materials.floor;
-@@ -215,14 +266,14 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
+@@ -215,24 +280,46 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
                  const auto id=row.ceiling ? pair.ceiling : pair.floor;
                  const auto distance=std::abs(z-p.eyeHeight);
                  const auto index=indices.emplace(std::make_pair(id,distance),groups.size());
@@ -413,8 +468,42 @@ index b57c15f..659527c 100644
 +        return renderScene(v,style,atlas,resolve,context,{},{},settings,&groups,true,background,backdrop.full,&bindings);
      }
      std::vector<Planes::Group> groups(atlas.tileCount());
++    // Interleave scanlines to spread expensive near-horizon rays across lanes.
++    // Consume in screen order so span ordering and coverage stay identical.
++    auto* pool=bindings.sampling.pool();
++    const bool parallel=pool && pool->threadCount()>1 && p.height>=360 && !slots.empty();
++    if (parallel) {
++        if (!regionalRows) regionalRows=std::make_unique<RegionalRows>();
++        const int count=int(pool->threadCount());
++        regionalRows->lanes.resize(count);
++        regionalRows->intervals.resize(p.height);
++        std::atomic<bool> valid{true};
++        vortex::detail::forRanges(pool,count,1,[&](std::size_t first,std::size_t past) {
++            for (auto lane=first;lane<past;++lane) {
++                for (int y=int(lane);y<p.height;y+=count) {
++                    if (p.height%2 && y==p.height/2) continue;
++                    const auto row=planes::projectRow(v.camera,projection,y);
++                    if (!row || !regionalRows->lanes[lane].intervals(layer.geometry,*row,p.width,
++                                                                      regionalRows->intervals[y])) valid=false;
++                }
++            }
++        });
++        if (!valid) return SDL_SetError("Regional projection failed");
++    }
      planes::RegionScratch scratch;
-@@ -240,13 +291,14 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
+     std::vector<planes::RegionInterval> intervals;
+     for (int y=0;!slots.empty() && y<p.height;++y) {
+         if (p.height%2 && y==p.height/2) continue;
+         const auto row=planes::projectRow(v.camera,projection,y);
+-        if (!row || !scratch.intervals(layer.geometry,*row,p.width,intervals))
++        if (!row || (!parallel && !scratch.intervals(layer.geometry,*row,p.width,intervals)))
+             return SDL_SetError("Regional projection failed at row %d",y);
+-        for (const auto& run:intervals) {
++        for (const auto& run:parallel ? regionalRows->intervals[y] : intervals) {
+             const auto& pair=slots[run.region];
+             const auto id=row->ceiling ? pair.ceiling : pair.floor;
+             auto& group=groups[id];
+@@ -240,13 +327,14 @@ bool SceneRenderer::renderWithRegions(const first_person::View& v,const first_pe
              append(group,*row,run,y);
          }
      }
@@ -431,7 +520,7 @@ index b57c15f..659527c 100644
      const auto& p=v.projection;
      if (!groups && style.maskedWalls && style.maskedWalls->bands)
          return SDL_SetError("Vertical bands require regional elevations");
-@@ -261,7 +313,11 @@ bool SceneRenderer::renderScene(const first_person::View& v,const first_person::
+@@ -261,7 +349,14 @@ bool SceneRenderer::renderScene(const first_person::View& v,const first_person::
      }
      auto& wallPass = v.radiance ? lighting->walls : walls;
      auto& planePass = v.radiance ? lighting->planes : planes;
@@ -440,26 +529,143 @@ index b57c15f..659527c 100644
 +        if (!bindings->wall) return SDL_SetError("Missing wall variant resolver");
 +        if (!wallPass.prepareSampled(v,bindings->wall,context,depths,style,maskedDepths,
 +                                     *bindings->sampling.walls)) return false;
++    } else if (bindings && bindings->sampling.pool() && !elevated && !bindings->sampling.planes) {
++        if (!wallPass.prepareRanges(v,resolve,context,depths,style,maskedDepths,*bindings->sampling.pool()))
++            return false;
 +    } else if (!wallPass.prepare(v, resolve, context, depths, style, maskedDepths)) return false;
      if (spritePass) {
          const sprites::Projection projection{width, height, v.planeAndSpriteFocal, p.eyeHeight, depths.data(),
                                               v.spriteReferenceHeight, v.light, v.lightField, v.radiance};
 diff --git a/src/vortex/gpu/walls.cpp b/src/vortex/gpu/walls.cpp
-index faec645..35b0bbe 100644
+index faec645..0fdbcf5 100644
 --- a/src/vortex/gpu/walls.cpp
 +++ b/src/vortex/gpu/walls.cpp
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  #include <vortex/gpu/walls.h>
++#include "../render/worker_pool.h"
  
  #include "../render/first_person/walls/masked_walls.h"
 +#include "../render/first_person/walls/sampled_walls.h"
  #include "prepared_shaders.h"
  #include "shader_setup.h"
  #include "upload_instances.h"
-@@ -225,6 +226,60 @@ bool Walls::prepare(const first_person::View& view, ResolveWall resolve, const v
+@@ -11,11 +13,16 @@
+ #include <vortex/gpu/materials.h>
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cmath>
+ #include <cstdint>
+ #include <limits>
+ #include <vector>
+ 
++namespace vortex::first_person {
++bool visitWallRange(const View&, ColumnVisitor, void*, int, int);
++}
++
+ namespace vortex::gpu {
+ namespace {
+ SDL_GPUShader* shader(SDL_GPUDevice* device, bool fragment, bool prepared, bool lit) {
+@@ -102,7 +109,7 @@ bool Walls::initializePipeline(SDL_GPUTextureFormat format, bool prepared, bool
+ // where a centre would cross a different texel boundary than the CPU sampler.
+ void Walls::appendColumn(Column column,const ProjectedColumn& projected) {
+     if (column.rows<=1) { columns_.push_back(column); return; }
+-    auto& cache=sampling_[int(column.x)];
++    auto& cache=sampling_[int(column.x)-firstColumn_];
+     const double height=projected.unclippedBottom-projected.unclippedTop;
+     const int first=int(column.first),end=int(column.end),rows=int(column.rows);
+     if (cache.top!=projected.unclippedTop || cache.height!=height ||
+@@ -168,16 +175,25 @@ bool Walls::prepare(const first_person::View& view, ResolveWall resolve, const v
+     viewport_[0] = float(w);
+     viewport_[1] = float(h);
+     if (spriteColumnDepth) spriteColumnDepth->assign(w, INFINITY);
++    return prepareColumns(view,resolve,context,spriteColumnDepth,0,w);
++}
++
++bool Walls::prepareColumns(const first_person::View& view, ResolveWall resolve, const void* context,
++                           std::vector<double>* spriteColumnDepth, int begin, int end) {
++    const int h=view.projection.height;
+     struct State { std::vector<double>* depths; Walls& walls; ResolveWall resolve; const void* context; int height; const first_person::View& view; };
+     State state{spriteColumnDepth,*this,resolve,context,h,view};
+-    return first_person::visitWallColumns(view, [](void* data,int x,const RayHit& hit,const ProjectedColumn& p) {
++    const auto emit = [](void* data,int x,const RayHit& hit,const ProjectedColumn& p) {
+         auto& s = *static_cast<State*>(data);
+         if (s.depths) (*s.depths)[x] = hit.distance;
+         const auto first = float(wall_detail::coverageEdge(p.unclippedTop, s.height));
+         const auto end = float(wall_detail::coverageEdge(p.unclippedBottom, s.height));
+         if (first >= end) return true;
+         return s.walls.appendWall(s.view, x, hit, p, s.resolve(s.context, hit), int(first), int(end));
+-    }, &state);
++    };
++    if (begin == 0 && end == view.projection.width)
++        return first_person::visitWallColumns(view,emit,&state);
++    return first_person::visitWallRange(view,emit,&state,begin,end);
+ }
+ 
+ bool Walls::appendWall(const first_person::View& view, int x, const RayHit& hit,
+@@ -205,6 +221,12 @@ bool Walls::prepare(const first_person::View& view, ResolveWall resolve, const v
+                     std::vector<WallDepthRun>& coverage) {
+     coverage.clear();
+     if (!prepare(view, resolve, context, &opaque)) return false;
++    return prepareMasks(view,resolve,context,opaque,style,coverage,0,view.projection.width);
++}
++
++bool Walls::prepareMasks(const first_person::View& view, ResolveWall resolve, const void* context,
++                         const std::vector<double>& opaque, const first_person::SceneStyle& style,
++                         std::vector<WallDepthRun>& coverage, int begin, int end) {
+     const auto opaqueCount = columns_.size();
+     const auto emit = [&](int x, const RayHit& hit, const ProjectedColumn& p,
+                           const first_person::WallSample& sample, const std::vector<first_person::VerticalSpan>& runs) {
+@@ -216,7 +238,7 @@ bool Walls::prepare(const first_person::View& view, ResolveWall resolve, const v
+         }
+         return true;
+     };
+-    if (!wall_detail::visitMasked(view, style, opaque, 0, view.projection.width, emit))
++    if (!wall_detail::visitMasked(view, style, opaque, begin, end, emit))
+         return SDL_SetError("Invalid masked wall material or atlas column");
+ 
+     // Visible runs are strictly nearer in double precision. Draw them first
+@@ -225,6 +247,97 @@ bool Walls::prepare(const first_person::View& view, ResolveWall resolve, const v
      return true;
  }
  
++bool Walls::prepareRanges(const first_person::View& view, ResolveWall resolve, const void* context,
++                          std::vector<double>& opaque, const first_person::SceneStyle& style,
++                          std::vector<WallDepthRun>& coverage, vortex::detail::WorkerPool& pool) {
++    const int width=view.projection.width;
++    if (width<640 || pool.threadCount()<2 || view.radiance || lit_ || !resolve || prepared_)
++        return prepare(view,resolve,context,opaque,style,coverage);
++    const auto count=std::min(pool.threadCount(),unsigned(width/128));
++    while (batches_.size()<count) batches_.push_back(std::make_unique<Walls>(nullptr));
++    std::atomic<bool> valid{true};
++    opaque.assign(width,INFINITY);
++    viewport_[0]=float(width);
++    viewport_[1]=float(view.projection.height);
++    vortex::detail::forRanges(&pool,count,1,[&](std::size_t begin,std::size_t end) {
++        for (auto i=begin;i<end;++i) {
++            const int first=int(i*width/count), past=int((i+1)*width/count);
++            auto& pass=*batches_[i];
++            pass.columns_.clear();
++            pass.runs_.clear();
++            pass.firstColumn_=first;
++            pass.sampling_.resize(past-first);
++            pass.columns_.reserve(past-first);
++            if (!pass.prepareColumns(view,resolve,context,&opaque,first,past) ||
++                !pass.prepareMasks(view,resolve,context,opaque,style,pass.runs_,first,past)) valid=false;
++        }
++    });
++    // Preserve masked-before-opaque depth ties within each disjoint column.
++    columns_.clear();
++    coverage.clear();
++    if (!valid) return SDL_SetError("Invalid regional wall batch");
++    for (unsigned i=0;i<count;++i) {
++        const auto& pass=*batches_[i];
++        columns_.insert(columns_.end(),pass.columns_.begin(),pass.columns_.end());
++        coverage.insert(coverage.end(),pass.runs_.begin(),pass.runs_.end());
++    }
++    return true;
++}
++
 +bool Walls::prepareSampled(const first_person::View& view, ResolveWallSample resolve, const void* context,
 +                           std::vector<double>& opaque, const first_person::SceneStyle& style,
 +                           std::vector<WallDepthRun>& coverage, const first_person::WallSampling& profile) {
@@ -759,7 +965,7 @@ index 65407e6..c9dd73f 100644
      return static_cast<int>((position - origin) / cellSize);
  }
 diff --git a/src/vortex/render/first_person/scene_renderer.cpp b/src/vortex/render/first_person/scene_renderer.cpp
-index f8cac4f..7aa458d 100644
+index f8cac4f..eee93f7 100644
 --- a/src/vortex/render/first_person/scene_renderer.cpp
 +++ b/src/vortex/render/first_person/scene_renderer.cpp
 @@ -4,6 +4,8 @@
@@ -823,7 +1029,24 @@ index f8cac4f..7aa458d 100644
          VORTEX_MEASURE(Sprites);
          sprites::Projection projection{p.width, p.height, view.planeAndSpriteFocal, p.eyeHeight,
                                               buffers.wallDepthColumns.data(), view.spriteReferenceHeight,
-@@ -403,9 +416,14 @@ bool render(const View& view, const SceneStyle& style, std::vector<std::uint32_t
+@@ -369,6 +382,16 @@ bool renderScene(const View& view, const SceneStyle& style, std::vector<std::uin
+ 
+ } // namespace
+ 
++// Internal GPU preparation ranges use the same per-thread ray scratch
++// as CPU rendering, never the single-caller StaticRayGrid scratch.
++bool visitWallRange(const View& view, ColumnVisitor visitor, void* context, int begin, int end)
++{
++    const auto visit = [&](int x, const RayHit& hit, const ProjectedColumn& column) {
++        return visitor(context, x, hit, column);
++    };
++    return walkColumns<false, true>(view, visit, {}, begin, end);
++}
++
+ bool visitWallColumns(const View& view, ColumnVisitor visitor, void* context, Timing timing)
+ {
+     const auto visit = [&](int column, const RayHit& hit, const ProjectedColumn& projected) {
+@@ -403,9 +426,14 @@ bool render(const View& view, const SceneStyle& style, std::vector<std::uint32_t
  
  bool renderWithRegions(const View& view, const SceneStyle& style, const planes::RegionLayer& regions,
                         std::vector<std::uint32_t>& pixels, RenderBuffers& buffers, Timing timing) {
@@ -840,7 +1063,7 @@ index f8cac4f..7aa458d 100644
  }
  
  std::size_t LayerCapture::differences(const std::vector<std::uint32_t>& a,const std::vector<std::uint32_t>& b) {
-@@ -483,11 +501,17 @@ bool RenderWorkers::render(const View& view, const SceneStyle& style,
+@@ -483,11 +511,17 @@ bool RenderWorkers::render(const View& view, const SceneStyle& style,
  bool RenderWorkers::renderWithRegions(const View& view, const SceneStyle& style,
                                        const planes::RegionLayer& regions,
                                        std::vector<std::uint32_t>& pixels, RenderBuffers& buffers) {
@@ -862,10 +1085,10 @@ index f8cac4f..7aa458d 100644
  
 diff --git a/include/vortex/render/first_person/regional_sampling.h b/include/vortex/render/first_person/regional_sampling.h
 new file mode 100644
-index 0000000..b67714c
+index 0000000..bf3b956
 --- /dev/null
 +++ b/include/vortex/render/first_person/regional_sampling.h
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,70 @@
 +#pragma once
 +
 +#include <cstddef>
@@ -917,7 +1140,10 @@ index 0000000..b67714c
 +};
 +}
 +
++namespace detail { class WorkerPool; }
 +namespace first_person {
++class RenderWorkers;
++#define VORTEX_REGIONAL_WORKERS 1
 +struct WallSampling;
 +
 +// Optional immutable loans for the duration of a regional draw. Null selects
@@ -925,6 +1151,11 @@ index 0000000..b67714c
 +struct RegionalSampling {
 +    const planes::PlaneSampling* planes = nullptr;
 +    const WallSampling* walls = nullptr;
++    // Optional exclusive loan through the synchronous GPU draw. For ordinary
++    // regions all material, mask and lighting callbacks must be safe for
++    // concurrent reads. Only the calling thread submits GPU work.
++    RenderWorkers* workers = nullptr;
++    detail::WorkerPool* pool() const;
 +};
 +}
 +}
@@ -1925,3 +2156,34 @@ index 0000000..da411fd
 +                      const first_person::WallSampling&, std::vector<std::uint32_t>&,
 +                      first_person::RenderBuffers&, detail::WorkerPool*);
 +} // namespace vortex::wall_detail
+diff --git a/src/vortex/gpu/sprites.cpp b/src/vortex/gpu/sprites.cpp
+index c1501a2..bd73e34 100644
+--- a/src/vortex/gpu/sprites.cpp
++++ b/src/vortex/gpu/sprites.cpp
+@@ -293,11 +293,26 @@ bool Sprites::prepare(const CameraPose& camera, const sprites::Projection& p,
+     // visible cutouts need a row table, indexed by a nonzero word offset.
+     s.frame[3] = 0;
+     if (!runs.empty()) {
++        // A cutout needs a per-row table only if it can hide a sprite
++        // that would pass the opaque column. Impact decals use different
++        // rank rules and must retain the complete wall depth table.
++        std::vector<double> farthest;
++        if (p.columnDepthLimit && std::none_of(s.projected.begin(),s.projected.end(),
++                [](const auto& pr) { return pr.object->wallImpact; })) {
++            farthest.resize(p.width);
++            for (const auto& pr : s.projected) {
++                for (int x=pr.bounds.x0; x<pr.bounds.x1; ++x) {
++                    if (pr.rect.depth < p.columnDepthLimit[x])
++                        farthest[x]=std::max(farthest[x],pr.rect.depth);
++                }
++            }
++        }
+         s.frame[3] = Word(p.width);
+         s.words.resize(2 * std::size_t(p.width));
+         for (const auto& run : runs) {
+             const auto entry = std::size_t(p.width) + run.x;
+             if (!s.words[entry]) {
++                if (!farthest.empty() && run.distance > farthest[run.x]) continue;
+                 if (s.words.size() + p.height > UINT32_MAX / sizeof(Word))
+                     return SDL_SetError("Masked wall depth table exceeds buffer limit");
+                 s.words[entry] = Word(s.words.size());

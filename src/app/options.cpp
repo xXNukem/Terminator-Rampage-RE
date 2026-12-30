@@ -86,9 +86,11 @@ Options::Options(int argc, char** argv, fs::path profile) {
             scenes = true;
         else if (opt == "--skip-intro")
             skip = true;
-        else if (opt == "--benchmark" || opt == "--benchmark-action" || opt == "--benchmark-limited" || opt == "--benchmark-offscreen") {
+        else if (opt == "--benchmark" || opt == "--benchmark-action" || opt == "--benchmark-action-fixed" ||
+                 opt == "--benchmark-limited" || opt == "--benchmark-offscreen") {
             benchmark = true;
-            actionBench = opt == "--benchmark-action";
+            fixedBench = opt == "--benchmark-action-fixed";
+            actionBench = fixedBench || opt == "--benchmark-action";
             offscreen = opt == "--benchmark-offscreen";
             limited = opt == "--benchmark-limited";
         } else if (opt == "--hidpi")

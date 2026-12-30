@@ -13,7 +13,7 @@ struct Options {
     int level = 0, frames = 0;
     bool headless = false, inspect = false, assets = false, levels = false, scenes = false, skip = false,
          benchmark = false, limited = false, offscreen = false;
-    bool explicitData = false, actionBench = false;
+    bool explicitData = false, actionBench = false, fixedBench = false;
     bool highDpi = false, help = false, original = false, browse = false;
     Options(int argc, char** argv, std::filesystem::path profile = {});
     void persist() const;

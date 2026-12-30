@@ -6,7 +6,7 @@ Se necesita una instalación original del usuario, con GLOBAL.BSA, GAME.MIF y la
 
 ## Instalar la beta
 
-[Descargar la versión 0.1.0-beta.2](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.2) · [Apoyar a xXNukem en Ko-fi](https://ko-fi.com/xxnukem)
+[Descargar la versión 0.1.0-beta.3](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.3) · [Apoyar a xXNukem en Ko-fi](https://ko-fi.com/xxnukem)
 
 Extrae el ZIP completo. En macOS 13 o posterior, abre `TerminatorRampageRE.app`. La aplicación universal incluye Apple Silicon e Intel, tiene firma ad hoc y carece de notarización. En Windows x64, abre `TerminatorRampageRE.exe` y mantén `SDL3.dll` junto al ejecutable. Coloca los originales junto al EXE o al paquete .app. Si faltan, se comprueba la carpeta guardada y después se ofrece el selector. Para cambiarla utiliza `--browse`.
 

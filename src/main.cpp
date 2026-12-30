@@ -51,7 +51,8 @@ int run(Options& o) {
         std::cout
             << "TerminatorRampageRE [--data-dir DIR | --browse] [--level 1..32] [--skip-intro]\n"
                "--renderer auto|cpu|gpu --width W --height H --aspect auto|4:3|16:9|21:9|32:9 --fov N --original\n"
-               "--windowed --fullscreen --hidpi --vsync --no-vsync --fps N --benchmark --benchmark-action --benchmark-offscreen --benchmark-limited --frames "
+               "--windowed --fullscreen --hidpi --vsync --no-vsync --fps N --benchmark --benchmark-action\n"
+               "--benchmark-action-fixed --benchmark-offscreen --benchmark-limited --frames "
                "N --capture NEW.png\n"
                "--inspect-data --validate-assets --validate-levels --validate-scenes --headless --play-flc "
                "NAME --play-music NAME --play-voc NAME\n";

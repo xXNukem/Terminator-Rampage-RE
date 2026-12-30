@@ -21,6 +21,13 @@ struct Profile {
 }
 void testPreferences() {
     Profile temp;
+    char program[] = "rampage", fixed[] = "--benchmark-action-fixed", action[] = "--benchmark-action";
+    char* args[] = {program, fixed, action};
+    const Options repeatable(2, args, temp.home);
+    const Options realtime(3, args, temp.home);
+    if (!repeatable.benchmark || !repeatable.actionBench || !repeatable.fixedBench ||
+        !realtime.benchmark || !realtime.actionBench || realtime.fixedBench)
+        throw std::runtime_error("Action benchmark time step");
     Options write(0, nullptr, temp.home);
     write.data = temp.home / fs::u8path(u8"Instalación con espacios 日本");
     auto& config = write.settings;
