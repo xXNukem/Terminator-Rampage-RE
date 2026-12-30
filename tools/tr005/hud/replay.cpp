@@ -1,11 +1,12 @@
 // Off-line checker. Replays matched samples using Hud::draw on a logical SDL surface.
 #include <SDL3/SDL.h>
-#include "art.h"
-#include "game.h"
-#include "hud.h"
+#include "assets/art.h"
+#include "simulation/game.h"
+#include "simulation/sight.h"
+#include "ui/hud.h"
 #include "simulation/target.h"
 #include "simulation/dos_angles.h"
-#include "ui/notices.h"
+#include "simulation/notices.h"
 #include <vortex/platform/sdl_presentation.h>
 #include <algorithm>
 #include <array>

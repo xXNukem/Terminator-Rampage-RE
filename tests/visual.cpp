@@ -1,8 +1,8 @@
 #include "visual.h"
-#include "audio.h"
-#include "hud.h"
-#include "movie.h"
-#include "scene.h"
+#include "audio/audio.h"
+#include "ui/hud.h"
+#include "cinema/movie.h"
+#include "render/scene.h"
 #include <SDL3/SDL.h>
 #include <cstdlib>
 #include <filesystem>
@@ -47,7 +47,7 @@ void testVisual(const Data& data) {
         check(SDL_RenderPresent(r));
     };
     const auto sequence = [&](Sequence type, const std::string& name) {
-        Movie movie(data, audio, hud, r, type);
+        Movie movie(data, audio, r, type);
         int n = 0;
         do {
             if (n == 3 || (type == Sequence::intro && (n == 195 || n == 400)) ||

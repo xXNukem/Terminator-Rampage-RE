@@ -24,9 +24,15 @@ for group, fixture, count in groups:
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         app = folder/'compare'
+        # Adapt archived camera drivers without changing the private originals.
+        source = (lab/(fixture+'.cpp')).read_text()
+        source = source.replace('"scene.h"', '"render/scene.h"').replace(
+            '"simulation/lighting.h"', '"render/lighting.h"')
+        driver = folder/'driver.cpp'
+        driver.write_text(source)
         sp.run(['clang++','-std=c++17','-DTR_GPU=1','-O3','-DNDEBUG','-I'+str(root/'src'),
                 '-I'+str(root.parent/'VortexEngine/include'),'-I/opt/homebrew/include',
-                lab/(fixture+'.cpp'),*link,'-o',app],cwd=build,check=True)
+                driver,*link,'-o',app],cwd=build,check=True)
         sp.run([app,folder]+(['partial'] if count != 128 else []),cwd=root,check=True,stdout=sp.DEVNULL)
         assert len(list(folder.glob('*.metal'))) == count
         with (folder/'views.csv').open() as stream:

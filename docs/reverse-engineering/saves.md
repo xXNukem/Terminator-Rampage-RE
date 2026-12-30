@@ -8,7 +8,7 @@ En B63Eh..B695h se observan escrituras de FA00h, 300h y DE7h bytes y una llamada
 
 ## Formato nativo TRSV 1
 
-La implementación está en `src/save.cpp`. Los enteros son de 32 bits little-endian, con signo según el campo. Los booleanos admiten un byte 0 o 1. Posiciones, velocidades y ángulos usan IEEE 754 de 64 bits little-endian. Se guardan los campos explícitamente, sin volcar estructuras C++.
+La implementación está en `src/persistence/save.cpp`. Los enteros son de 32 bits little-endian, con signo según el campo. Los booleanos admiten un byte 0 o 1. Posiciones, velocidades y ángulos usan IEEE 754 de 64 bits little-endian. Se guardan los campos explícitamente, sin volcar estructuras C++.
 
 | Orden | Contenido |
 |---|---|
@@ -31,7 +31,7 @@ La versión 2 añade al estado general el índice del objetivo reconocido. En el
 
 Al leer una partida antigua se conserva la munición, incluso si difiere de una partida nueva. Se reparte la protección porcentual entre las diez zonas conservando el total. La energía se reconstruye a partir del calor y el modo compartido se traslada a las tres armas conmutables. Una transformación antigua T-800 en la posición de un infiltrado pasa a CSM-101 transformado. No existen estadísticas históricas por arma en TRSV1. Se mantienen los totales y el desglose empieza en cero. Los proyectiles antiguos pueden terminar su vuelo. La geometría y reglas nuevas se aplican al continuar.
 
-La prueba opcional TR_V1_PATH recibió una ranura creada con la compilación anterior al cambio, Normal en el primer paso. Se comprobó que mantuviese 50 balas al leerla, guardarla en otra ruta y volver a cargar. No se abrieron ni convirtieron automáticamente partidas del perfil personal. La migración de todos los posibles estados de TR-001 no se ha probado. La sustitución de opciones y ranuras comparte la utilidad de almacenamiento de src/storage.h.
+La prueba opcional TR_V1_PATH recibió una ranura creada con la compilación anterior al cambio, Normal en el primer paso. Se comprobó que mantuviese 50 balas al leerla, guardarla en otra ruta y volver a cargar. No se abrieron ni convirtieron automáticamente partidas del perfil personal. La migración de todos los posibles estados de TR-001 no se ha probado. La sustitución de opciones y ranuras comparte la utilidad de almacenamiento de src/persistence/storage.h.
 
 ## Formato nativo TRSV 3
 

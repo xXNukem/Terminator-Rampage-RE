@@ -43,9 +43,8 @@ function(tr_vortex)
     endif()
 endfunction()
 tr_vortex()
-add_library(rampage STATIC src/data.cpp src/levels.cpp src/art.cpp src/game.cpp src/combat.cpp
-    src/simulation/target.cpp src/simulation/geometry.cpp src/simulation/inventory.cpp src/simulation/enemies.cpp
-    src/flc.cpp src/simulation/shade_table.cpp src/scene.cpp src/audio.cpp src/save.cpp)
+add_library(rampage STATIC)
+add_subdirectory(src)
 target_include_directories(rampage PUBLIC src)
 target_link_libraries(rampage PUBLIC Vortex::Core Vortex::CPU Vortex::Audio Vortex::AudioSDL
     Vortex::InputSDL Vortex::PresentationSDL SDL3::SDL3)
@@ -72,35 +71,47 @@ string(REGEX REPLACE "(..)" "0x\\1," TR_LOGO_BYTES "${TR_LOGO_HEX}")
 string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)" "\\1\n" TR_LOGO_BYTES "${TR_LOGO_BYTES}")
 configure_file(src/cinema/vortex_logo.h.in generated/vortex_logo.h @ONLY)
 target_include_directories(rampage PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-target_sources(rampage PRIVATE src/cinema/branding.cpp src/packed_data.cpp src/ui/settings_menu.cpp src/hud.cpp src/cinema/gallery.cpp src/movie.cpp)
-add_executable(TerminatorRampageRE MACOSX_BUNDLE src/main.cpp src/app.cpp src/options.cpp)
+add_executable(TerminatorRampageRE MACOSX_BUNDLE src/main.cpp)
 target_link_libraries(TerminatorRampageRE PRIVATE rampage)
 set_target_properties(TerminatorRampageRE PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_NAME "The Terminator: Rampage RE"
     MACOSX_BUNDLE_GUI_IDENTIFIER "org.vortex.TerminatorRampageRE")
-if(WIN32)
-    add_custom_command(TARGET TerminatorRampageRE POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:TerminatorRampageRE>
-            $<TARGET_FILE_DIR:TerminatorRampageRE> COMMAND_EXPAND_LISTS)
-endif()
-add_executable(tr_art EXCLUDE_FROM_ALL tools/art.cpp)
-target_link_libraries(tr_art PRIVATE rampage)
+function(tr_tool name source)
+    add_executable(${name} EXCLUDE_FROM_ALL "${source}")
+    target_link_libraries(${name} PRIVATE rampage)
+endfunction()
+
+tr_tool(tr_art tools/art.cpp)
 if(BUILD_TESTING)
     set(TR_TEST_DATA_DIR "$ENV{HOME}/Desktop/RAMPAGE" CACHE PATH "Private original installation for integration tests")
-    add_executable(tr_tests tests/main.cpp tests/preferences.cpp tests/fidelity.cpp tests/visual.cpp tests/session.cpp src/app.cpp src/options.cpp tests/gallery.cpp tests/hud.cpp tests/art.cpp tests/audio.cpp tests/save.cpp tests/campaign.cpp tests/levels.cpp)
-    target_sources(tr_tests PRIVATE tests/branding.cpp tests/plane_sampling.cpp tests/wall_sampling.cpp tests/sprite_sampling.cpp tests/encounters.cpp tests/replay.cpp tests/table.cpp tests/indexed.cpp tests/materials.cpp)
+    add_executable(tr_tests
+        tests/art.cpp
+        tests/audio.cpp
+        tests/branding.cpp
+        tests/campaign.cpp
+        tests/encounters.cpp
+        tests/fidelity.cpp
+        tests/gallery.cpp
+        tests/hud.cpp
+        tests/indexed.cpp
+        tests/levels.cpp
+        tests/main.cpp
+        tests/materials.cpp
+        tests/plane_sampling.cpp
+        tests/preferences.cpp
+        tests/replay.cpp
+        tests/save.cpp
+        tests/session.cpp
+        tests/sprite_sampling.cpp
+        tests/table.cpp
+        tests/visual.cpp
+        tests/wall_sampling.cpp
+    )
     target_link_libraries(tr_tests PRIVATE rampage)
-    if(WIN32)
-        add_custom_command(TARGET tr_tests POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:tr_tests>
-                $<TARGET_FILE_DIR:tr_tests> COMMAND_EXPAND_LISTS)
-    endif()
-    add_executable(tr_hud_compare EXCLUDE_FROM_ALL tools/tr005/hud/replay.cpp)
-    target_link_libraries(tr_hud_compare PRIVATE rampage)
-    add_executable(tr_viewpoints EXCLUDE_FROM_ALL tools/tr005/viewpoints.cpp)
-    target_link_libraries(tr_viewpoints PRIVATE rampage)
+    tr_tool(tr_hud_compare tools/tr005/hud/replay.cpp)
+    tr_tool(tr_viewpoints tools/tr005/viewpoints.cpp)
     add_test(NAME malformed COMMAND tr_tests malformed)
     add_test(NAME preferences COMMAND tr_tests preferences)
     if(IS_DIRECTORY "${TR_TEST_DATA_DIR}")
@@ -115,20 +126,26 @@ if(BUILD_TESTING)
 endif()
 if(APPLE AND BUILD_TESTING)
     if(VORTEX_ENABLE_GPU)
-        add_executable(tr_world_compare EXCLUDE_FROM_ALL tools/tr004/compare.cpp)
-        target_link_libraries(tr_world_compare PRIVATE rampage)
-        add_executable(tr_world_pairs EXCLUDE_FROM_ALL tools/tr005/visual.cpp)
-        target_link_libraries(tr_world_pairs PRIVATE rampage)
+        tr_tool(tr_world_compare tools/tr004/compare.cpp)
+        tr_tool(tr_world_pairs tools/tr005/visual.cpp)
     endif()
     enable_language(OBJCXX)
-    add_executable(tr_controls MACOSX_BUNDLE EXCLUDE_FROM_ALL tests/controls.mm src/options.cpp src/app.cpp)
+    add_executable(tr_controls MACOSX_BUNDLE EXCLUDE_FROM_ALL tests/controls.mm)
     target_link_libraries(tr_controls PRIVATE rampage "-framework Cocoa")
     set_target_properties(tr_controls PROPERTIES OBJCXX_STANDARD 17)
 endif()
-add_executable(tr_contacts EXCLUDE_FROM_ALL tools/contacts.cpp)
-target_link_libraries(tr_contacts PRIVATE rampage)
+tr_tool(tr_contacts tools/contacts.cpp)
 
 if(BUILD_TESTING)
-    add_executable(tr_ui_review EXCLUDE_FROM_ALL tools/ui001/review.cpp src/options.cpp src/app.cpp)
-    target_link_libraries(tr_ui_review PRIVATE rampage)
+    tr_tool(tr_ui_review tools/ui001/review.cpp)
+endif()
+
+if(WIN32)
+    foreach(target TerminatorRampageRE tr_tests tr_art tr_hud_compare tr_viewpoints tr_contacts tr_ui_review)
+        if(TARGET ${target})
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${target}>
+                    $<TARGET_FILE_DIR:${target}> COMMAND_EXPAND_LISTS)
+        endif()
+    endforeach()
 endif()

@@ -1,4 +1,4 @@
-#include "art.h"
+#include "assets/art.h"
 
 #include <charconv>
 #include <cstdio>

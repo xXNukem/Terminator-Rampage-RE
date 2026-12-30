@@ -1,5 +1,5 @@
-#include "game.h"
-#include "ui/notices.h"
+#include "simulation/game.h"
+#include "simulation/notices.h"
 #include <algorithm>
 #include <numeric>
 

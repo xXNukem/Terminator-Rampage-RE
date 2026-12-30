@@ -44,7 +44,7 @@ def run():
     # Keep the original frame and index plane. Replace the diagnostic RGB
     # of FAN only with a channel absent from the source palette and U,V.
     assert not (palette[:, 0] == 7).any()
-    scene = (src / "scene.cpp").read_text()
+    scene = (src / "render/scene.cpp").read_text()
     at = "&materials.colors(row));"
     assert scene.count(at) == 1
     scene = scene.replace(at, at + '''

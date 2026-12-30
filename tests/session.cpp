@@ -1,7 +1,8 @@
-#include "art.h"
-#include "flc.h"
-#include "game.h"
-#include "options.h"
+#include "persistence/save.h"
+#include "assets/art.h"
+#include "assets/flc.h"
+#include "simulation/game.h"
+#include "app/options.h"
 #include "visual.h"
 #include <vortex/platform/sdl_presentation.h>
 

@@ -1,6 +1,6 @@
-#include "scene.h"
-#include "scene_materials.h"
-#include "sprite_sampling.h"
+#include "render/scene.h"
+#include "render/scene_materials.h"
+#include "simulation/sprite_sampling.h"
 #include <SDL3/SDL.h>
 #include <vortex/platform/sdl_presentation.h>
 #include <vortex/render/first_person/sprites/sprite_renderer.h>

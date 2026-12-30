@@ -1,7 +1,7 @@
-#include "gallery.h"
-#include "audio.h"
-#include "hud.h"
-#include <vortex/core/graphics/indexed_material.h>
+#include "cinema/gallery.h"
+#include "audio/audio.h"
+#include "ui/hud.h"
+#include "render/indexed_texture.h"
 #include <vortex/platform/sdl_texture.h>
 #include <stdexcept>
 
@@ -135,9 +135,7 @@ void Gallery::draw(const Data& data, Hud& hud, SDL_Renderer* renderer) {
         for (int i = 0; i <= film.frames() / 2; ++i)
             if (!film.next()) throw std::runtime_error("Missing thumbnail: " + file);
         std::vector<std::uint32_t> rgba(64000);
-        vortex::IndexedMaterial{film.pixels.data(), 320, 200, film.palette.data()}.write(rgba.data(), 320);
-        if (!vortex::presentation::upload(thumbnail, renderer, 320, 200, rgba))
-            throw std::runtime_error(SDL_GetError());
+        uploadIndexed(thumbnail, renderer, film.pixels, film.palette, rgba);
     }
     const SDL_FRect preview{135, 43, 160, 100};
     if (!SDL_RenderTexture(renderer, thumbnail.get(), nullptr, &preview))

@@ -1,6 +1,6 @@
 # GAME.MIF y las tablas INF
 
-El lector de [niveles](../../src/levels.cpp) y el [códec de tipo 8](../../src/codec.h) usan los datos proporcionados en tiempo de ejecución. Las pruebas corresponden a GAME.MIF de 155 896 bytes, con SHA-256 `9d572eebfcfc272c970a19b463b85179af2a0e24a96352158f2f8708cf144012`. El adaptador valida esta variante de 32 plantas. No se conoce la compatibilidad con otras revisiones.
+El lector de [niveles](../../src/simulation/levels.cpp) y el [códec de tipo 8](../../src/assets/codec.h) usan los datos proporcionados en tiempo de ejecución. Las pruebas corresponden a GAME.MIF de 155 896 bytes, con SHA-256 `9d572eebfcfc272c970a19b463b85179af2a0e24a96352158f2f8708cf144012`. El adaptador valida esta variante de 32 plantas. No se conoce la compatibilidad con otras revisiones.
 
 ## Resultados confirmados en los datos
 

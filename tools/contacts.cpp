@@ -1,4 +1,4 @@
-#include "flc.h"
+#include "assets/flc.h"
 #include <SDL3/SDL.h>
 #include <filesystem>
 #include <iostream>

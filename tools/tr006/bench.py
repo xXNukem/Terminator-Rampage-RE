@@ -14,7 +14,7 @@ def compile_scene(version):
     build=root/('build/baseline6' if version==5 else 'build/release')
     banks = 'walls.textures' if version==5 else 'materials.sources()'
     ref = 's' if version==5 else '*s.texture'
-    text=(src/'scene.cpp').read_text().replace('struct Scene::View {','''struct Scene::View {
+    text=(src/('render/scene.cpp' if (src/'render').is_dir() else 'scene.cpp')).read_text().replace('struct Scene::View {','''struct Scene::View {
     unsigned samples = 0;
     Uint64 prepareNs = 0;
     ~View() {

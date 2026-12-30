@@ -1,5 +1,5 @@
-#include "geometry.h"
-#include "dos_angles.h"
+#include "simulation/geometry.h"
+#include "simulation/dos_angles.h"
 
 #include <vortex/core/geometry/grid_contact.h>
 #include <vortex/core/geometry/neighborhood.h>
@@ -23,19 +23,6 @@ vortex::Segment diagonal(double x, double y, int type) {
     return {{x + 1, y}, {x, y + 1}};
 }
 
-bool blocksAim(const Cell& c) {
-    // The target and radar checks in GAME.RAW 2B5Fh and 445Dh
-    // use a different band from the player's stepping rule.
-    return c.baseZ < 64 && c.topZ > 48;
-}
-
-const Door* doorAt(const Game& game, int index) {
-    const auto& doors = game.floor().doors;
-    const auto it =
-        std::lower_bound(doors.begin(), doors.end(), index, [](const Door& d, int n) { return d.index < n; });
-    return it != doors.end() && it->index == index ? &*it : nullptr;
-}
-
 // 107D0h composites nine 16 x 16 masks into DS:5038h. For one
 // destination we need only the bit at the candidate's subcell.
 using Contact = vortex::GridContact<16, 8>;
@@ -53,7 +40,7 @@ bool actorBlocked(const Game& game, int x, int y, int& panelIndex) {
         if (cell.diagonal >= 0) return std::abs(u - (cell.diagonal ? 15 - v : v)) <= 3;
         if (cell.door >= 0) {
             const int index = j * map.width + i;
-            const auto* panel = doorAt(game, index);
+            const auto* panel = game.floor().doorAt(index);
             if (panel && panel->motion.travel()) return false;
             panelIndex = index;
             return true;
@@ -96,16 +83,7 @@ Point Game::moveActor(Point p, Point delta, bool opensDoors) {
                                  if (index < 0 || !opensDoors) return true;
                                  // 103A4h only opens on a B0 contact. 103D5h sets phase one
                                  // and accepts this very step before checking the other axis.
-                                 for (auto& door : floor().doors) {
-                                     if (door.index != index) continue;
-                                     door.hold = cycleTicks;
-                                     door.motion.aim(true);
-                                     door.motion.advance(cycleTicks);
-                                     sound(31 + level().cells[index].door);
-                                     publishDoors();
-                                     return false;
-                                 }
-                                 return true;
+                                 return !openDoor(index, cycleTicks);
                              });
     return {double(dest.x) / Level::cellUnits, double(dest.y) / Level::cellUnits};
 }
@@ -156,14 +134,14 @@ void Game::rebuild() {
                 continue;
             }
             const bool box = c.cap >= 0;
-            if (box ? !blocksAim(c) : c.wall < 0 || c.door >= 0) continue;
+            if (box ? !geometry::blocksAim(c) : c.wall < 0 || c.door >= 0) continue;
             const double u = x, v = y;
             const Point corners[] = {{u + 1, v}, {u + 1, v + 1}, {u, v + 1}, {u, v}};
             for (int i = 0; i < 4; ++i) {
                 const int nx = x + directions[i][0], ny = y + directions[i][1];
                 if (!inside(map, nx, ny)) continue;
                 const auto& next = map.at(nx, ny);
-                if (geometry::fullWall(next) || (box && blocksAim(next))) continue;
+                if (geometry::fullWall(next) || (box && geometry::blocksAim(next))) continue;
                 faces.push_back(
                     {{corners[i], corners[(i + 1) % 4]}, box ? c.side : c.wall, c.transparent, box});
             }
@@ -192,7 +170,7 @@ bool Game::clear(int x, int y) const {
     if (!inside(level(), x, y)) return false;
     const auto& cell = level().at(x, y);
     if (cell.door < 0) return cell.wall < 0;
-    const auto* d = doorAt(*this, y * level().width + x);
+    const auto* d = floor().doorAt(y * level().width + x);
     return d && d->motion.open();
 }
 
@@ -212,9 +190,9 @@ bool Game::visible(Point a, Point b) const {
             last = index;
             const auto& cell = map.cells[index];
             if (cell.diagonal >= 0) return !crossed(diagonal(x, y, cell.diagonal));
-            if (cell.cap >= 0) return !blocksAim(cell);
+            if (cell.cap >= 0) return !geometry::blocksAim(cell);
             if (cell.door < 0) return cell.wall < 0;
-            const auto* d = doorAt(*this, index);
+            const auto* d = floor().doorAt(index);
             if (!d) return false;
             for (const auto& leaf : geometry::doorPose(map, *d, state.player.pose.pos))
                 if (leaf.bottom < Level::eyeUnits && crossed(leaf.line)) return false;
@@ -259,7 +237,7 @@ Point Game::move(Point p, Point delta, double radius) {
                 return false;
             }
             if (cell.door >= 0) {
-                const auto* d = doorAt(*this, y * map.width + x);
+                const auto* d = floor().doorAt(y * map.width + x);
                 // 108E7h and the first-door BIOS trace admit movement
                 // immediately. Sight and shots still test the moving leaf.
                 if (d && d->motion.travel()) return false;

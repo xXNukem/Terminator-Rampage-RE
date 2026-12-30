@@ -1,4 +1,5 @@
-#include "game.h"
+#include "simulation/game.h"
+#include "simulation/sight.h"
 #include "simulation/dos_angles.h"
 #include "simulation/target.h"
 

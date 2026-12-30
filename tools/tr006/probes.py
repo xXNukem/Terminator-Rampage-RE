@@ -47,8 +47,8 @@ def labels(code):
 def probe(name):
     folder=lab/name
     folder.mkdir(exist_ok=True)
-    header=(root/'src/scene_materials.h').read_text()
-    scene=(root/'src/scene.cpp').read_text()
+    header=(root/'src/render/scene_materials.h').read_text()
+    scene=(root/'src/render/scene.cpp').read_text()
     if name=='tags':
         scene=labels(scene)
     # Keep translation in IndexedMaterial::rgba even with the index palette.
@@ -70,11 +70,18 @@ def probe(name):
             }
             for (const auto& texture : bank.textures)''')
     (folder/'scene_materials.h').write_text(header)
+    # The instrumented translation unit must see the local labelled materials.
+    scene = scene.replace('"render/scene_materials.h"', '"scene_materials.h"')
     (folder/'scene.cpp').write_text(scene)
     sp.run(flags+['-c',folder/'scene.cpp','-o',folder/'scene.o'],check=True)
     for extra in (False,True):
         target=folder/('extra' if extra else 'history')
         fixture=lab/'reserve6.cpp' if extra else root/'tools/tr005/visual.cpp'
+        if extra:
+            source = fixture.read_text().replace('"scene.h"', '"render/scene.h"').replace(
+                '"simulation/lighting.h"', '"render/lighting.h"')
+            fixture = folder/'reserve.cpp'
+            fixture.write_text(source)
         sp.run(flags+[folder/'scene.o',fixture,*link,'-o',folder/'render'],cwd=build,check=True)
         args=[folder/'render',target]+(['partial'] if extra else [])
         with (folder/(target.name+'.log')).open('w') as stream:

@@ -1,7 +1,7 @@
 #include "visual.h"
-#include "data.h"
-#include "flc.h"
-#include "game.h"
+#include "assets/data.h"
+#include "assets/flc.h"
+#include "simulation/game.h"
 #include <vortex/core/frame_sequence.h>
 #include <algorithm>
 #include <cmath>

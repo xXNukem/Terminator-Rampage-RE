@@ -1,6 +1,7 @@
-#include "audio.h"
-#include "hud.h"
-#include "scene.h"
+#include "persistence/save.h"
+#include "audio/audio.h"
+#include "ui/hud.h"
+#include "render/scene.h"
 #include "simulation/dos_angles.h"
 #include "simulation/random.h"
 

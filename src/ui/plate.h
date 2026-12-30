@@ -2,7 +2,7 @@
 
 #include "ui/fonts.h"
 #include <vortex/core/graphics/indexed_blit.h>
-#include <vortex/core/graphics/indexed_material.h>
+#include "render/indexed_texture.h"
 #include <vortex/core/graphics/pixel_canvas.h>
 #include <vortex/platform/sdl_texture.h>
 #include <SDL3/SDL.h>
@@ -51,11 +51,9 @@ public:
         text(value, x - font.run(value, small).width() * scale / 2, y, ink, scale, small);
     }
     void draw(SDL_Renderer* renderer, const Palette& palette) {
-        vortex::IndexedMaterial{indices.data(), 320, 200, palette.data()}.write(rgba.data(), 320);
+        uploadIndexed(texture, renderer, indices, palette, rgba);
         const SDL_FRect bounds{0, 0, 320, 200};
-        if (!vortex::presentation::upload(texture, renderer, 320, 200, rgba) ||
-            !SDL_RenderTexture(renderer, texture.get(), nullptr, &bounds))
-            throw std::runtime_error(SDL_GetError());
+        if (!SDL_RenderTexture(renderer, texture.get(), nullptr, &bounds)) throw std::runtime_error(SDL_GetError());
     }
 };
 }

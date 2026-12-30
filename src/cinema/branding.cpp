@@ -1,6 +1,6 @@
 #include "cinema/branding.h"
-#include "audio.h"
-#include "flc.h"
+#include "audio/audio.h"
+#include "assets/flc.h"
 #include "vortex_logo.h"
 
 #include <vortex/core/graphics/indexed_palette.h>

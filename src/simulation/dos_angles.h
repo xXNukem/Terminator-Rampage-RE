@@ -1,5 +1,5 @@
 #pragma once
-#include "game.h"
+#include "simulation/game.h"
 #include <vortex/core/math/constants.h>
 
 #include <algorithm>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "art.h"
+#include "assets/art.h"
 #include <vortex/core/graphics/indexed_text.h>
 #include <array>
 #include <cstddef>

@@ -1,4 +1,4 @@
-#include "art.h"
+#include "assets/art.h"
 
 #include <algorithm>
 #include <array>

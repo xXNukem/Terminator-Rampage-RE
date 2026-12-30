@@ -1,12 +1,12 @@
 # TR-006 · P1-02 · Tablas de color, caras de muro y sprites
 
-**Las 4096 entradas de la tabla convencional coinciden con DOS.** [El lector](../../src/simulation/shade_table.cpp) obtiene las 13 filas ordinarias del archivo original del usuario y reproduce la inicialización de las tres restantes. Las pruebas de extremos de muro y de selección radial también coinciden. El contraste de color de pantalla completa debe considerar además la proyección y la interpolación dentro de cada cara.
+**Las 4096 entradas de la tabla convencional coinciden con DOS.** [El lector](../../src/assets/shade_table.cpp) obtiene las 13 filas ordinarias del archivo original del usuario y reproduce la inicialización de las tres restantes. Las pruebas de extremos de muro y de selección radial también coinciden. El contraste de color de pantalla completa debe considerar además la proyección y la interpolación dentro de cada cara.
 
 ## Procedencia y alcance del lector
 
 B792h reserva 1000h bytes y guarda el segmento en DS:8AD4h. B7A1h elige el segmento reubicado 1E07h, D0h párrafos antes del segmento de datos 1ED7h. B7ACh copia D00h bytes. En la imagen del laboratorio se encuentran entre 16070h y 16D6Fh. En el módulo del ejecutable corresponden al intervalo semiabierto [15200h,15F00h). La secuencia de 3328 bytes coincide con las filas 0–12 de la captura DOS. No se encontró en GLOBAL.BSA.
 
-El [adaptador](../../src/simulation/shade_table.h) lee RAMPAGE.EXE como datos mediante `Data`. Se verificó la edición MZ PKLITE de 69 044 bytes, SHA-256 `396bee932d597202540ceee1fd487225e372a721813e30d21f79c6b00cc4da14`. La versión nativa identifica esta edición por tamaño y FNV-1a. El flujo comienza en 0330h. Los bits se leen desde el menos significativo de cada palabra y se recarga la siguiente al agotar el decimosexto bit, antes de consumir el byte asociado. Se usa una ventana circular de 8192 bytes y se detiene la lectura al alcanzar 15F00h. Solo se retienen las traducciones. La aplicación no ejecuta el programa DOS ni necesita emulador, archivos extraídos o capturas.
+El [adaptador](../../src/assets/shade_table.h) lee RAMPAGE.EXE como datos mediante `Data`. Se verificó la edición MZ PKLITE de 69 044 bytes, SHA-256 `396bee932d597202540ceee1fd487225e372a721813e30d21f79c6b00cc4da14`. La versión nativa identifica esta edición por tamaño y FNV-1a. El flujo comienza en 0330h. Los bits se leen desde el menos significativo de cada palabra y se recarga la siguiente al agotar el decimosexto bit, antes de consumir el byte asociado. Se usa una ventana circular de 8192 bytes y se detiene la lectura al alcanzar 15F00h. Solo se retienen las traducciones. La aplicación no ejecuta el programa DOS ni necesita emulador, archivos extraídos o capturas.
 
 Si falta RAMPAGE.EXE se avisa por la salida de errores y se devuelven 16 filas identidad. La iluminación histórica por índices requiere el archivo. Si está presente con tamaño o firma incompatibles, se rechaza. [La prueba de regresión](../../tests/table.cpp) comprueba las firmas independientes de cada fila, los índices protegidos, la ausencia del archivo y dos archivos sintéticos inválidos, uno de ellos del tamaño comercial.
 
@@ -23,7 +23,7 @@ El [comparador](../../tools/tr006/table/compare.cpp) cotejó byte a byte cada ta
 
 ## Selección radial
 
-Se ejecutaron C467h y EA75h con todas las distancias enteras entre 0 y radio + 1, usando los radios 300, 320, 480, 500, 640, 800, 1000, 1100 y 1500. Las dos rutas coinciden en 6658/6658 casos cada una con [lighting.h](../../src/simulation/lighting.h). En ambas la distancia es el mayor desplazamiento absoluto más el cuarto entero del menor. Sea `h = radio/2` con división entera.
+Se ejecutaron C467h y EA75h con todas las distancias enteras entre 0 y radio + 1, usando los radios 300, 320, 480, 500, 640, 800, 1000, 1100 y 1500. Las dos rutas coinciden en 6658/6658 casos cada una con [lighting.h](../../src/render/lighting.h). En ambas la distancia es el mayor desplazamiento absoluto más el cuarto entero del menor. Sea `h = radio/2` con división entera.
 
 * **Muros y sprites.** C467h devuelve 0 si `d < h`. Desde `h`, la fila es `1 + (d-h)/max(1,h/13)`. Si supera 12 o se excede el radio, devuelve 14. C410h conserva el mínimo por fuente y C459h limita el resultado ordinario a 12.
 * **Suelo y techo.** E957h llama a EA75h para los extremos de intervalos de pantalla. Por debajo de `h` devuelve la fila 0. En `[h,radio)` calcula `(d-h)*13/h`. Al agotarse todas las fuentes queda la fila 13. Esta comparación aísla los extremos de las muestras y deja fuera la interpolación y la elección de las coordenadas del texel.
@@ -77,7 +77,7 @@ El test `table` del proyecto solo necesita la instalación comercial. Para contr
 ```sh
 mkdir -p research/tr006/lut
 clang++ -O2 -Wall -Wextra -Wpedantic -std=c++17 -I../VortexEngine/include \
-  -Isrc -I/opt/homebrew/include src/simulation/shade_table.cpp \
+  -Isrc -I/opt/homebrew/include src/assets/shade_table.cpp \
   tools/tr006/table/compare.cpp build/baseline6/librampage.a -o research/tr006/lut/compare
 research/tr006/lut/compare
 research/env/bin/python tools/tr006/table/dos.py research/tr006/lut/compare

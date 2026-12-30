@@ -1,8 +1,8 @@
-#include "wall_sampling.h"
-#include "data.h"
-#include "door_pages.h"
-#include "game.h"
-#include "simulation/lighting.h"
+#include "render/wall_sampling.h"
+#include "assets/data.h"
+#include "render/door_pages.h"
+#include "simulation/game.h"
+#include "render/lighting.h"
 
 #include <vortex/core/math/constants.h>
 #include <vortex/render/first_person/planes/plane_regions.h>

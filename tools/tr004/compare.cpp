@@ -1,10 +1,10 @@
 // Compare the private world.py samples with the actual public CPU / GPU paths.
-#include "hud.h"
+#include "ui/hud.h"
 #ifndef TR003
 #include "simulation/dos_angles.h"
 #endif
-#include "scene.h"
-#include "simulation/lighting.h"
+#include "render/scene.h"
+#include "render/lighting.h"
 #include <vortex/core/math/constants.h>
 #include <vortex/gpu/presenter.h>
 #include <vortex/platform/sdl_presentation.h>

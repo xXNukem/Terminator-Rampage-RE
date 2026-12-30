@@ -1,5 +1,5 @@
 // Select diagnostic pivots from MAP1, before measuring either renderer.
-#include "levels.h"
+#include "simulation/levels.h"
 #include <algorithm>
 #include <array>
 #include <iostream>

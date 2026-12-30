@@ -1,6 +1,6 @@
 # Recursos gráficos de GLOBAL.BSA
 
-La prueba se hizo con el archivo de 8 796 434 bytes y SHA-256 `564b52e8c941d2d614e9a5c2352921e60839fe840c72ee47608659ceb975538f`. Los lectores residen en [art.cpp](../../src/art.cpp). Todos los campos de varios bytes documentados aquí se leen en orden little-endian. Los datos se decodifican bajo demanda desde la instalación del usuario. La caché permanece en memoria durante la vida de `Art`.
+La prueba se hizo con el archivo de 8 796 434 bytes y SHA-256 `564b52e8c941d2d614e9a5c2352921e60839fe840c72ee47608659ceb975538f`. Los lectores residen en [art.cpp](../../src/assets/art.cpp). Todos los campos de varios bytes documentados aquí se leen en orden little-endian. Los datos se decodifican bajo demanda desde la instalación del usuario. La caché permanece en memoria durante la vida de `Art`.
 
 ## Alcance comprobado
 
@@ -32,7 +32,7 @@ La cuenta incluye dos avances en blanco añadidos para el espacio y las posicion
 
 El tipo 4 de MNU usa una ventana circular de 4096 bytes inicializada con espacios y cursor inicial 4078. Cada bit de control, empezando por el menos significativo, selecciona un literal si vale uno o una copia si vale cero. En los dos bytes de la copia se codifican doce bits de posición absoluta y cuatro de longitud menos tres. Se permiten copias solapadas. En todas las imágenes de menú coinciden la longitud de entrada y los 64 000 índices de salida.
 
-El tipo 8 de IMG comienza por una palabra con la longitud descomprimida, que debe coincidir con el área. A continuación se reutiliza el [mismo decodificador](../../src/codec.h) que para MAP1 y FLOR. La [descripción de los niveles](levels.md) cubre el alfabeto adaptativo y la ventana.
+El tipo 8 de IMG comienza por una palabra con la longitud descomprimida, que debe coincidir con el área. A continuación se reutiliza el [mismo decodificador](../../src/assets/codec.h) que para MAP1 y FLOR. La [descripción de los niveles](levels.md) cubre el alfabeto adaptativo y la ventana.
 
 ## Animaciones
 

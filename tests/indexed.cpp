@@ -1,5 +1,5 @@
-#include "art.h"
-#include "simulation/shade_table.h"
+#include "assets/art.h"
+#include "assets/shade_table.h"
 
 #include <vortex/core/graphics/indexed_lighting.h>
 #include <vortex/render/first_person/indexed_grid.h>

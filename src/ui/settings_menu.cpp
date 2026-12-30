@@ -1,6 +1,6 @@
 #include "ui/settings_menu.h"
-#include "flc.h"
-#include "packed_data.h"
+#include "assets/flc.h"
+#include "assets/packed_data.h"
 
 #include <algorithm>
 #include <array>

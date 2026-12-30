@@ -1,8 +1,9 @@
-#include "art.h"
-#include "game.h"
-#include "hud.h"
-#include "levels.h"
-#include "ui/notices.h"
+#include "assets/art.h"
+#include "simulation/game.h"
+#include "ui/hud.h"
+#include "render/indexed_texture.h"
+#include "simulation/levels.h"
+#include "simulation/notices.h"
 
 #include <vortex/platform/sdl_presentation.h>
 
@@ -310,6 +311,21 @@ void testHud(const Data& data) {
     const auto levels = loadLevels(data);
     Game game(levels);
     Art art(data);
+    {
+        vortex::presentation::FrameTexture texture;
+        std::vector<std::uint32_t> scratch;
+        uploadIndexed(texture, renderer, {1, 0}, art.palette(), scratch, 2, 1, 0);
+        requireHud(scratch.size() == 2 && scratch[0] == art.palette()[1] && !(scratch[1] & 255),
+                   "Indexed transparency");
+        const auto* original = texture.get();
+        bool rejected = false;
+        try {
+            uploadIndexed(texture, renderer, {1}, art.palette(), scratch, 2, 1);
+        } catch (const std::invalid_argument&) {
+            rejected = true;
+        }
+        requireHud(rejected && texture.get() == original, "Reject truncated image before upload");
+    }
     Hud hud(art, renderer);
     const auto clear = [&] {
         checkSdl(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255) && SDL_RenderClear(renderer));

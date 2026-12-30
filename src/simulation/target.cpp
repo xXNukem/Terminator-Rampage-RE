@@ -1,6 +1,7 @@
-#include "target.h"
-#include "art.h"
-#include "sprite_sampling.h"
+#include "simulation/sight.h"
+#include "simulation/target.h"
+#include "assets/art.h"
+#include "simulation/sprite_sampling.h"
 
 #include <vortex/render/first_person/sprites/sprite_sampling.h>
 #include <vortex/world/aim.h>

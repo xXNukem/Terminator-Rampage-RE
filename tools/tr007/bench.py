@@ -14,7 +14,7 @@ def compile_scene(version):
     build=root/('build/baseline7' if version==6 else 'build/release')
     banks = 'materials.sources()'
     ref = '*s.texture'
-    text=(src/'scene.cpp').read_text().replace('struct Scene::View {','''struct Scene::View {
+    text=(src/('render/scene.cpp' if (src/'render').is_dir() else 'scene.cpp')).read_text().replace('struct Scene::View {','''struct Scene::View {
     unsigned samples = 0;
     Uint64 prepareNs = 0, geometryNs=0, materialNs=0, worldNs=0;
     ~View() {
@@ -49,13 +49,16 @@ def compile_scene(version):
     if '--fixed' in sys.argv:
         # Match elapsed simulation time per input across runs, preserving the
         # producer's normal tick rate, inputs, renderer and presentation.
-        app=(src/'app.cpp').read_text()
+        app=(src/('app/session.cpp' if (src/'app').is_dir() else 'app.cpp')).read_text()
         match='update(options.headless ? 1. / 60. : std::min(.2, double(begin - previous) / 1e9));'
         assert app.count(match)==1
         driver=lab/f'fixed{version}.cpp'
         driver.write_text(app.replace(match,'update(1. / 60.);'))
         sp.run(flags+['-c',driver,'-o',driver.with_suffix('.o')],check=True)
-        link[link.index('CMakeFiles/TerminatorRampageRE.dir/src/app.cpp.o')]=driver.with_suffix('.o')
+        old = 'CMakeFiles/TerminatorRampageRE.dir/src/app.cpp.o'
+        if old in link:
+            link.remove(old)
+        link.insert(link.index('librampage.a'), driver.with_suffix('.o'))
         link[link.index('-o')+1]=driver.with_suffix('')
     sp.run(link,cwd=build,check=True)
 

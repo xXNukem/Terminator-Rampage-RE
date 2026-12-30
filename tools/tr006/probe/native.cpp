@@ -1,6 +1,6 @@
-#include "art.h"
-#include "scene_materials.h"
-#include "simulation/shade_table.h"
+#include "assets/art.h"
+#include "render/scene_materials.h"
+#include "assets/shade_table.h"
 
 #include <vortex/core/graphics/color.h>
 #include <vortex/render/first_person/sprites/indexed_billboards.h>

@@ -8,7 +8,7 @@ Se leyeron los 32 pares de capas de 100 × 100 de [GAME.MIF y sus INF](../revers
 
 - En `MAP1`, las 10 266 palabras `80xx` seleccionan la entrada `xx` en la lista local `@FLATS`. Aportan 3126 enemigos, 917 recogibles y 6223 elementos de escenario.
 - En `FLOR`, 164 celdas tienen byte bajo distinto de cero. Para las 163 asociadas a un `MAP1` positivo con signo, se resta uno del índice y se obtiene escenario. En la planta 9, celda (58,53), `MAP1=D114h` es una diagonal y se usa el índice directo. La instrucción de la rutina de carga en `DD45h` del volcado de trabajo DOS distingue estos casos. El objeto es `FMEDPAK.IMG` (19). Restar uno siempre lo identificaría erróneamente como `FMEDKIT.IMG` (21). Su presencia en el mapa y la posibilidad de recogerlo desde el lado libre son cuestiones distintas.
-- Cada entrada `@FLATS` puede llevar una directiva `*ITEM`. El índice local del gráfico y el identificador de objeto se leen por separado. El inventario por planta e identificador se contrastó con una segunda lectura independiente de los dos archivos y la salida de [loadLevels](../../src/levels.cpp). Los recuentos coincidieron en las 32 plantas, incluidos los seis recursos destruibles.
+- Cada entrada `@FLATS` puede llevar una directiva `*ITEM`. El índice local del gráfico y el identificador de objeto se leen por separado. El inventario por planta e identificador se contrastó con una segunda lectura independiente de los dos archivos y la salida de [loadLevels](../../src/simulation/levels.cpp). Los recuentos coincidieron en las 32 plantas, incluidos los seis recursos destruibles.
 - La [prueba de campaña](../testing/campaign.md) compara en Easy, Normal y Hard la posición, el identificador y la categoría de cada actor nativo recién creado con sus datos de mapa. También verifica el recuento por identificador y el total de destruibles. No aparecen marcas de dificultad en estas referencias. El port inicializa las mismas colocaciones en las tres dificultades. Esta observación por sí sola no descarta que el programa DOS filtre o genere actores en tiempo de ejecución.
 
 ## Armas, suministros y acceso
@@ -118,7 +118,7 @@ Las columnas 19–24 siguen el orden de los identificadores de la tabla anterior
 
 ### Tarjetas
 
-La tarjeta usa el ID 25. Hay al menos una en cada planta de 4 a 23, incluidas dos en 9, 12 y 23. La [regla de acceso del port](../../src/game.cpp) exige una tarjeta local para bajar si la planta tiene colocaciones de este tipo. Una sola basta y el permiso se conserva al volver. El ascenso queda libre. La campaña prueba un rechazo en 4 y el retorno entre 14 y 15. La distribución, por sí sola, no demuestra que DOS aplique ese mismo criterio a cada ascensor.
+La tarjeta usa el ID 25. Hay al menos una en cada planta de 4 a 23, incluidas dos en 9, 12 y 23. La [regla de acceso del port](../../src/simulation/game.cpp) exige una tarjeta local para bajar si la planta tiene colocaciones de este tipo. Una sola basta y el permiso se conserva al volver. El ascenso queda libre. La campaña prueba un rechazo en 4 y el retorno entre 14 y 15. La distribución, por sí sola, no demuestra que DOS aplique ese mismo criterio a cada ascensor.
 
 | Planta | Celdas de FACCESS.IMG |
 |---|---|

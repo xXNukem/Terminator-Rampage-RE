@@ -1,8 +1,8 @@
-#include "levels.h"
+#include "simulation/levels.h"
 
-#include "codec.h"
-#include "geometry.h"
-#include "simulation/lighting.h"
+#include "assets/codec.h"
+#include "simulation/geometry.h"
+#include "render/lighting.h"
 #include <cmath>
 
 #include <vortex/core/math/constants.h>

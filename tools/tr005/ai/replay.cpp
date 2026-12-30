@@ -1,7 +1,8 @@
 // Diagnostic binary only. Drive the production AI directly, one DOS
 // update per six substeps, without letting the player renderer advance.
-#include "data.h"
-#include "game.h"
+#include "assets/data.h"
+#include "simulation/game.h"
+#include "simulation/sight.h"
 #include "simulation/target.h"
 
 #include <iostream>

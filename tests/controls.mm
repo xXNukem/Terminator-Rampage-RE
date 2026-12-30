@@ -1,8 +1,9 @@
 // Device integration check on macOS. Deliver local NSEvents only to the
 // application under test. Save slots live in a new temporary directory.
 #import <Cocoa/Cocoa.h>
-#include "options.h"
-#include "game.h"
+#include "persistence/save.h"
+#include "app/options.h"
+#include "simulation/game.h"
 #include <vortex/platform/sdl_presentation.h>
 #include <set>
 #include <map>

@@ -1,4 +1,4 @@
-#include "options.h"
+#include "app/options.h"
 #include "cinema/branding.h"
 #include <fstream>
 #include <vortex/platform/sdl_presentation.h>

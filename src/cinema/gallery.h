@@ -1,9 +1,10 @@
 #pragma once
-#include "movie.h"
+#include "cinema/movie.h"
 #include <array>
 #include <SDL3/SDL_scancode.h>
 
 namespace tr {
+class Hud;
 // Gallery state has no reference to a campaign, slot or progress flag.
 class Gallery {
 public:

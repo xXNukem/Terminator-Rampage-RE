@@ -1,6 +1,6 @@
 // Compare the native table and lamp selectors with private TR-005 captures.
-#include "simulation/lighting.h"
-#include "simulation/shade_table.h"
+#include "render/lighting.h"
+#include "assets/shade_table.h"
 
 #include <algorithm>
 #include <array>

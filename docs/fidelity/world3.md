@@ -46,7 +46,7 @@ En 20E2h–2144h el juego recorre MAP1 80xx y lee el byte S de objetos sin punto
 
 La tabla original en el segmento de DS:8AD4h tiene traducciones por índice. Las filas 0–12 se ajustaron a ganancias de luminancia media sobre los índices 16–239. La siguiente lleva los índices 16–255 al color 112. La aproximación usa ganancia ambiente 46/255. La paleta de base de la escena se obtiene de Art. En SHOT24 los 768 canales coinciden con los seis bits superiores de cada componente de BITENG.COL expandidos al entero más próximo sobre 255.
 
-La política de luz de `src/simulation/lighting.h` publica muestras cada 32 unidades en `vortex::IndexedLightField`. El motor compone las fuentes por máximo y aplica el mismo campo a CPU y GPU. La publicación se reutiliza mientras el ojo cuantizado y el destello sean iguales. El campo sustituye la atenuación hiperbólica fija. Permanecen como aproximaciones la conversión a RGB, la fase del disparo, la selección de emisores en movimiento, el sombreado entre extremos de muro y la penalización direccional de C499h y B90Ah. El código DOS de planos también se diferencia del muestreo de Vortex.
+La política de luz de `src/render/lighting.h` publica muestras cada 32 unidades en `vortex::IndexedLightField`. El motor compone las fuentes por máximo y aplica el mismo campo a CPU y GPU. La publicación se reutiliza mientras el ojo cuantizado y el destello sean iguales. El campo sustituye la atenuación hiperbólica fija. Permanecen como aproximaciones la conversión a RGB, la fase del disparo, la selección de emisores en movimiento, el sombreado entre extremos de muro y la penalización direccional de C499h y B90Ah. El código DOS de planos también se diferencia del muestreo de Vortex.
 
 ## P1-02 · Caras A0
 

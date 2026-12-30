@@ -1,8 +1,8 @@
+#include "persistence/save.h"
 #include "cinema/gallery.h"
-#include "audio.h"
-#include "game.h"
-#include "hud.h"
-#include "options.h"
+#include "audio/audio.h"
+#include "simulation/game.h"
+#include "app/options.h"
 #include <SDL3/SDL.h>
 #if defined(TR_GPU) && defined(__APPLE__)
 #include <vortex/gpu/presenter.h>
@@ -21,8 +21,8 @@ void expect(bool pass, const std::string& reason) {
     if (!pass) throw std::runtime_error(reason);
 }
 
-void checkIntroMusic(const Data& data, Audio& audio, Hud& hud, SDL_Renderer* out) {
-    Movie movie(data, audio, hud, out, Sequence::intro);
+void checkIntroMusic(const Data& data, Audio& audio, SDL_Renderer* out) {
+    Movie movie(data, audio, out, Sequence::intro);
     // Pause just the audio device. A track change resets the source clock.
     const auto freeze = [&] {
         const auto limit = SDL_GetTicks() + 3000;
@@ -60,10 +60,8 @@ void testFilms(const Data& data) {
 #endif
         expect(display.openSurface(320, 200), "Surface");
     auto* out = display.renderer();
-    Art art(data);
-    Hud hud(art, out);
     Audio audio(data);
-    checkIntroMusic(data, audio, hud, out);
+    checkIntroMusic(data, audio, out);
     Gallery gallery;
     gallery.key(SDL_SCANCODE_END);
     gallery.begin(Gallery::Action::all, audio);
@@ -72,7 +70,7 @@ void testFilms(const Data& data) {
     do {
         const auto name = gallery.filename();
         expect(files.insert(name).second, "Playlist repeats " + name);
-        Movie movie(data, audio, hud, out, gallery.sequence(), name);
+        Movie movie(data, audio, out, gallery.sequence(), name);
         Film reference(data.get(name + ".FLC"));
         int n = 0;
         while (reference.next()) {
@@ -108,7 +106,7 @@ void testFilms(const Data& data) {
         for (int i = 0; i < start; ++i)
             gallery.key(SDL_SCANCODE_DOWN);
         gallery.begin(Gallery::Action::group, audio);
-        Movie movie(data, audio, hud, out, gallery.sequence());
+        Movie movie(data, audio, out, gallery.sequence());
         std::set<std::string> parts;
         std::vector<std::string> order;
         // First visible VGA retrace of each film, relative to METDEATH in W5.

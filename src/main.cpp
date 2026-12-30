@@ -1,8 +1,8 @@
-#include "options.h"
-#include "art.h"
-#include "audio.h"
-#include "flc.h"
-#include "levels.h"
+#include "app/options.h"
+#include "assets/art.h"
+#include "audio/audio.h"
+#include "assets/flc.h"
+#include "simulation/levels.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <iostream>

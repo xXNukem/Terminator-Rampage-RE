@@ -1,4 +1,5 @@
-#include "game.h"
+#include "app/controls.h"
+#include "simulation/game.h"
 #include "simulation/target.h"
 #include <vortex/core/math/constants.h>
 #include <algorithm>
@@ -59,6 +60,35 @@ void keyboardCycles(const std::vector<Level>& maps) {
             }
     // Signed displacement bytes from tools/motion/keyboard.py at 10138h.
     require(checksum == 0x5f7881fdu, "DOS keyboard displacement");
+}
+void pendingCommands() {
+    const auto levels = arena();
+    Game game(levels);
+    Settings settings;
+    Controls controls;
+    controls.key(game, settings.keys[4], SDL_KMOD_NONE, settings);
+    controls.key(game, SDL_SCANCODE_3, SDL_KMOD_NONE, settings);
+    const auto first = controls.takeStep();
+    const auto next = controls.takeStep();
+    require(first.use && first.weapon == 2 && !next.use && next.weapon == -1, "One-shot commands");
+    controls.key(game, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, settings);
+    require(controls.takeStep().fire && controls.takeStep().fire, "Automatic fire during catch-up");
+    controls.releaseFire();
+    require(!controls.takeStep().fire, "Release trigger after catch-up");
+    controls.key(game, SDL_SCANCODE_SPACE, SDL_KMOD_NONE, settings);
+    controls.reset();
+    require(!controls.takeStep().use, "Invalidate stale input on menu transition");
+}
+void doorLookup() {
+    Floor floor;
+    require(!floor.doorAt(0), "Empty door index");
+    floor.doors = {{3}, {11}, {42}};
+    const Floor& view = floor;
+    for (int i : {0, 4, 10, 41, 43})
+        require(!floor.doorAt(i) && !view.doorAt(i), "Sparse door index");
+    for (auto& door : floor.doors)
+        require(floor.doorAt(door.index) == &door && view.doorAt(door.index) == &door,
+                "Door lookup must share the live state");
 }
 void movement() {
     auto maps = arena();
@@ -777,6 +807,8 @@ void testFidelity(const Data& data) {
     navigation();
     difficultyPickup(data);
     thresholdAndDrops();
+    pendingCommands();
+    doorLookup();
     movement();
     seekerSteps();
     enemiesAndArmor();

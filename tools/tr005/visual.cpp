@@ -1,7 +1,13 @@
 // Read back the same native 320x200 surfaces as --original. No resampling or capture overlay.
+// Also compiled against archived source trees for DOS comparisons.
+#if __has_include("render/scene.h")
+#include "render/scene.h"
+#include "render/lighting.h"
+#else
 #include "scene.h"
-#include "simulation/dos_angles.h"
 #include "simulation/lighting.h"
+#endif
+#include "simulation/dos_angles.h"
 #include <vortex/core/math/constants.h>
 #include <vortex/gpu/presenter.h>
 #include <vortex/platform/sdl_presentation.h>

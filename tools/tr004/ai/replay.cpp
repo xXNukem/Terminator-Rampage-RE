@@ -1,5 +1,5 @@
-#include "data.h"
-#include "game.h"
+#include "assets/data.h"
+#include "simulation/game.h"
 #include "simulation/dos_angles.h"
 #include "simulation/target.h"
 

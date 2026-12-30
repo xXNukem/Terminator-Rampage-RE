@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ui/plate.h"
-#include "options.h"
+#include "ui/settings.h"
 #include <array>
 #include <string>
 

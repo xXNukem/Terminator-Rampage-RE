@@ -1,4 +1,9 @@
+// Also compiled against archived source trees for DOS comparisons.
+#if __has_include("render/scene.h")
+#include "render/scene.h"
+#else
 #include "scene.h"
+#endif
 
 #include <vortex/core/math/constants.h>
 #include <vortex/platform/sdl_presentation.h>

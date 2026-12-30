@@ -39,13 +39,13 @@ def render(extra, version, offsets=False):
 def probe(name):
     folder=lab/name
     folder.mkdir(exist_ok=True)
-    header=(root/'src/scene_materials.h').read_text()
-    scene=(root/'src/scene.cpp').read_text()
+    header=(root/'src/render/scene_materials.h').read_text()
+    scene=(root/'src/render/scene.cpp').read_text()
     if name=='tags':
         scene=probes.labels(scene)
         for surface in ('wall','plane'):
             filename=surface+'_sampling.h'
-            text=(root/'src'/filename).read_text()
+            text=(root/'src/render'/filename).read_text()
             if surface=='wall':
                 text,n=re.subn(r'scene.materials.bank\(std::min\(13, .*?\)\)(?=\})',
                                 'scene.materials.bank(8+View::bin(hit.distance*128))',text)
@@ -55,6 +55,7 @@ def probe(name):
                 const auto d=View::bin(lighting::distance(tile.x-int(scene.preparedEye.x*128),
                                          tile.y-int(scene.preparedEye.y*128)));
                 return &scene.materials.bank(d+(ceiling?0:4))''')
+            scene = scene.replace(f'"render/{filename}"', f'"{filename}"')
             (folder/filename).write_text(text)
     header=probes.replace(header,r'const auto image =\s+lights.material', '''Palette id{};
             for (unsigned j=0; j<256; ++j) id[j]=vortex::packOpaqueRgb(j,j,j);
@@ -72,6 +73,8 @@ def probe(name):
             }
             for (const auto& texture : bank.textures)''')
     (folder/'scene_materials.h').write_text(header)
+    # The instrumented translation unit must see the local labelled materials.
+    scene = scene.replace('"render/scene_materials.h"', '"scene_materials.h"')
     (folder/'scene.cpp').write_text(scene)
     sp.run(probes.flags+['-I'+str(root/'src'),'-c',folder/'scene.cpp','-o',folder/'scene.o'],check=True)
     for extra,target in [(0,'history'),(6,'extra'),(7,'fresh')]:

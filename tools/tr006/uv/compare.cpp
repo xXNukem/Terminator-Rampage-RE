@@ -1,7 +1,12 @@
 // Compare the DOS edge-table inputs, the public continuous projection and the
 // Vortex 16.16 span at the sampled screen positions. No frame is rendered.
 #include "simulation/dos_angles.h"
+// Also compiled against archived source trees for DOS comparisons.
+#if __has_include("render/lighting.h")
+#include "render/lighting.h"
+#else
 #include "simulation/lighting.h"
+#endif
 
 #include <vortex/render/first_person/planes/horizontal_span.h>
 #include <vortex/render/first_person/planes/plane_renderer.h>

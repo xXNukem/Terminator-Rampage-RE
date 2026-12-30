@@ -1,6 +1,6 @@
 #pragma once
-#include "game.h"
-#include "dos_angles.h"
+#include "simulation/game.h"
+#include "simulation/dos_angles.h"
 #include <vortex/core/math/constants.h>
 
 #include <algorithm>
@@ -8,8 +8,6 @@
 
 namespace tr {
 void attachMasks(const Data&, std::vector<Level>&);
-bool actorSight(const Game&, Point from, Point to);
-bool blocksShot(const Game&, int x, int y);
 struct SpritePose {
     std::string file;
     int frame;

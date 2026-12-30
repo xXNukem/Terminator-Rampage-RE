@@ -1,5 +1,5 @@
-#include "plane_sampling.h"
-#include "simulation/lighting.h"
+#include "render/plane_sampling.h"
+#include "render/lighting.h"
 
 #include <vortex/render/first_person/planes/plane_regions.h>
 #include <vortex/render/first_person/render_workers.h>

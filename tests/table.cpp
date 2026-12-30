@@ -1,4 +1,4 @@
-#include "simulation/shade_table.h"
+#include "assets/shade_table.h"
 
 #include <array>
 #include <chrono>

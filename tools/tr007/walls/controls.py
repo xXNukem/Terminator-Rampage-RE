@@ -22,7 +22,7 @@ def controls():
     src = root / "src"
     # Label only the resident RGB copies. Keep the original opacity indices,
     # resource dimensions, actor image data and all camera inputs.
-    text = (src / "scene_materials.h").read_text()
+    text = (src / "render/scene_materials.h").read_text()
     position = "            for (const auto& texture : bank.textures)"
     assert text.count(position) == 1
     (lab / "scene_materials.h").write_text(text.replace(position, """
@@ -34,7 +34,8 @@ def controls():
                 }
             }
 """ + position))
-    (lab / "scene.cpp").write_text((src / "scene.cpp").read_text())
+    scene = (src / "render/scene.cpp").read_text()
+    (lab / "scene.cpp").write_text(scene.replace('"render/scene_materials.h"', '"scene_materials.h"'))
     surfaces = (root / "tools/tr006/uv/surfaces.cpp").read_text()
     for tag in ("address", "rgb"):
         folder = lab / tag

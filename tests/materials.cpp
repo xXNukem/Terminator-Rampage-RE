@@ -1,6 +1,6 @@
-#include "scene.h"
-#include "geometry.h"
-#include "scene_materials.h"
+#include "render/scene.h"
+#include "simulation/geometry.h"
+#include "render/scene_materials.h"
 
 #include <vortex/core/math/constants.h>
 #include <vortex/platform/sdl_presentation.h>

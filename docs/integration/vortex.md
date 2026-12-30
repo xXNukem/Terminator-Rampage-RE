@@ -1,6 +1,26 @@
 # Integración con Vortex
 
-La [auditoría de TR-006](indexed6.md) describe la ruta vigente de materiales, su alcance y los límites de muestreo. Las revisiones siguientes se conservan como historial.
+## Revisión de la reorganización del port
+
+Autoevaluación de las rutas de producción sobre `b700d5f6057e9f6d44f306c624266913fc1e2141` con las extensiones regionales existentes de [packaging/vortex.patch](../../packaging/vortex.patch). La compilación Release local usa la copia hermana configurada en CMake. La compilación con sanitizadores usa la descarga fijada por el proyecto y su parche. La reorganización conserva ambos contratos. El parche preexistente ya aporta muestreo regional y no forma parte de las propuestas siguientes.
+
+| Ruta en Rampage | API pública que ejecuta la operación | Evidencia local |
+|---|---|---|
+| `app/events.cpp` → `Controls` → `Session::update` | `SDLInput` y `FixedFrameClock` | `preferences`, `settings`, `session`, `fidelity` |
+| `simulation/geometry.cpp`, `sight.cpp` y `pursuit.cpp` | `GridContact`, `SlidingOpening` y recorrido de celdas. La banda de tiro, los obstáculos y los destinos dependen de las tablas DOS | `encounters`, `replay`, `campaign`, `normal`, `hard` |
+| `Scene::draw` → materiales y regiones | `RenderWorkers::renderWithRegions` y `gpu::SceneMaterials::renderWithRegions` | `materials`, `indexed`, `render` y [284 vistas](../fidelity/visual8.csv) |
+| HUD, páginas VGA, películas y galería | `IndexedMaterial::write`, `presentation::upload`, `FrameTexture`, `GridMap` e `IndexedLayers` | `hud`, `branding`, `films`, `gallery` |
+| `audio/score.cpp` → `Playback` → `Audio::State` | `FmSynth`, `Mixer::replace` y `OutputStream` | `audio`, `films` y `session` |
+
+**Dictamen local · COMPLIANT.** El port usa las cabeceras públicas de Vortex. La pantalla vive hasta que se destruyen los recursos de la sesión. Las salidas de audio se cierran antes de liberar sus datos de mezcla. La simulación se puede ejecutar sin consultar un dispositivo ni dibujar. La revisión se limita al consumidor y a las rutas ejecutadas. No certifica otra versión binaria del SDK.
+
+### Posibles mejoras de las API públicas
+
+1. **PresentationSDL · subida indexada.** [uploadIndexed](../../src/render/indexed_texture.cpp) comprueba el tamaño y enlaza dos operaciones que ya proporciona Vortex. Una sobrecarga que reciba índices, paleta, clave opcional y memoria temporal reutilizable evitaría este adaptador en otros clientes. Debe conservar la identidad del renderer y rechazar un tamaño incorrecto antes de leer los índices. Probar imágenes truncadas, transparencia, cambios de paleta y cambio de renderer. El remapeo de botones y los fundidos VGA seguirían aquí.
+2. **Core · resto del reloj fijo.** [Session::update](../../src/app/gameplay.cpp) reconstruye la fracción de interpolación a partir del tiempo y los pasos devueltos por `FixedFrameClock::take`. El reloj mantiene ese resto en privado. Un acceso de solo lectura al tiempo residual evitaría dos acumulaciones con redondeos distintos. Probar pausa, reinicio, tolerancias y varios pasos en un cuadro. El ritmo BIOS y la interpolación de la cámara quedarían en el port.
+3. **AudioSDL · bancos con varias frecuencias.** [DmaRate](../../src/audio/audio.cpp) agrupa un mezclador y una salida por frecuencia. Si otro consumidor necesita la misma operación, conviene evaluar un banco de muestras con identificadores estables y consultas de reproducción bajo bloqueo. Probar interrupción de una voz a otra frecuencia, pausa, reanudación, cierre y fallo parcial al abrir. La exclusión del canal Sound Blaster y las prioridades de las armas son específicas de Rampage.
+
+Estas propuestas se pueden evaluar por separado con otro consumidor y pruebas del motor. El árbol de Vortex y el parche de distribución se mantienen intactos. Para el historial de materiales véanse [TR-006](indexed6.md) y [TR-007](regional7.md).
 
 ## Revisión de TR-002
 

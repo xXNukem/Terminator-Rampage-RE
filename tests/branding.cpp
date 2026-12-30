@@ -1,5 +1,5 @@
 #include "cinema/branding.h"
-#include "packed_data.h"
+#include "assets/packed_data.h"
 #include "ui/settings_menu.h"
 #include <vortex/platform/sdl_presentation.h>
 #ifdef TR_GPU

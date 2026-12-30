@@ -11,7 +11,7 @@ from variants import root,lab,flags
 def compile_scene(version, fixed):
     src=lab/'base/src' if version==4 else root/'src'
     build=root/('build/baseline5' if version==4 else 'build/release')
-    text=(src/'scene.cpp').read_text().replace('struct Scene::View {','''struct Scene::View {
+    text=(src/('render/scene.cpp' if (src/'render').is_dir() else 'scene.cpp')).read_text().replace('struct Scene::View {','''struct Scene::View {
     unsigned samples = 0;
     Uint64 prepareNs = 0;
     ~View() { if (samples > 15) std::cout << "preparation " << prepareNs / 1e6 / (samples-15) << "\\n"; }
@@ -25,13 +25,16 @@ def compile_scene(version, fixed):
     link.insert(link.index('librampage.a'),path.with_suffix('.o'))
     if fixed:
         # Control only. Present the same 756 headings regardless of host timing.
-        original=(src/'app.cpp').read_text()
+        original=(src/('app/session.cpp' if (src/'app').is_dir() else 'app.cpp')).read_text()
         line='update(options.headless ? 1. / 60. : std::min(.2, double(begin - previous) / 1e9));'
         assert original.count(line)==1
         ctrl=lab/f'control{version}.cpp'
         ctrl.write_text(original.replace(line,'update(1. / tickRate);'))
         sp.run(flags[:-3]+['-I'+str(src)]+flags[-2:]+['-c',ctrl,'-o',ctrl.with_suffix('.o')],check=True)
-        link[link.index('CMakeFiles/TerminatorRampageRE.dir/src/app.cpp.o')]=ctrl.with_suffix('.o')
+        old = 'CMakeFiles/TerminatorRampageRE.dir/src/app.cpp.o'
+        if old in link:
+            link.remove(old)
+        link.insert(link.index('librampage.a'), ctrl.with_suffix('.o'))
     sp.run(link,cwd=build,check=True)
 
 def run(level,backend,version,num,frames):

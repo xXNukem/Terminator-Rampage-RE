@@ -13,8 +13,8 @@ def prepare():
     src = ROOT / "src"
     tmp = work / "live"
     tmp.mkdir(exist_ok=True)
-    source = (src / "scene.cpp").read_text()
-    materials = (src / "scene_materials.h").read_text()
+    source = (src / "render/scene.cpp").read_text()
+    materials = (src / "render/scene_materials.h").read_text()
     # Six bits of slot, four of table, seven each of U and V. Emit marker
     # values in place of RGB without changing the array of opacity indices.
     position = "            for (const auto& texture : bank.textures)"
@@ -36,13 +36,13 @@ class SceneMaterials {""")
     source = source.replace(position, position + '''
             label(bank.editImage(handle - 1).texture, pose.file=="FAN.CFA" ? 63 : 62, row);
 ''')
-    (tmp / "scene.cpp").write_text(source)
+    (tmp / "scene.cpp").write_text(source.replace('"render/scene_materials.h"', '"scene_materials.h"'))
     (tmp / "scene_materials.h").write_text(materials)
     arguments = shlex.split((build / "CMakeFiles/tr_tests.dir/link.txt").read_text().split("-o tr_tests  ")[1])
-    for origin in (tmp,src):
+    for origin in (tmp,src/"render"):
         sp.run(["clang++", "-std=c++17", "-DTR_GPU=1", "-O3", "-DNDEBUG", "-I"+str(src),
                 "-I"+str(ROOT.parent/"VortexEngine/include"), "-I/opt/homebrew/include",
-                origin / "scene.cpp", src / "simulation/shade_table.cpp",Path(__file__).with_name("surfaces.cpp"),
+                origin / "scene.cpp", src / "assets/shade_table.cpp",Path(__file__).with_name("surfaces.cpp"),
                 *arguments,"-o",tmp/"current"],cwd=build,check=True)
         for channel in (["address"] if origin==tmp else ["rgb","metal"]):
             sp.run([tmp/"current", channel],cwd=ROOT,check=True)

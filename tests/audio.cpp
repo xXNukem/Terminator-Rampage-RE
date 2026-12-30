@@ -1,5 +1,5 @@
-#include "audio.h"
-#include "data.h"
+#include "audio/audio.h"
+#include "assets/data.h"
 
 #include <array>
 #include <chrono>
