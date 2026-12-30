@@ -158,6 +158,8 @@ struct Game {
     int noticeTicks = 0;
     int shotIndex = -1;
     bool scoreOnArrival = false;
+    // Session policy, independent of the save format and DOS replay state.
+    bool modern = false;
     std::vector<std::string> sounds;
     std::vector<Face> faces;
     std::uint64_t revision = 0;

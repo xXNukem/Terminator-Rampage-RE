@@ -84,6 +84,7 @@ void Session::execute(bool confirmed) {
             }
             auto restored = std::make_unique<Game>(levels);
             load(*restored, file(slot));
+            restored->modern = !options.original;
             game = std::move(restored);
             trackLevel = 0;
             difficulty = game->state.difficulty;

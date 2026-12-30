@@ -81,13 +81,15 @@ void Game::wound(Actor& a, int amount) {
         return;
     }
     if (!a.targetable()) return;
-    a.destination = {}; // 38D1 clears a movement order even on armor hits.
-    auto& p = state.player;
+    // Armor can absorb an entire roll. Only the DOS profile cancels
+    // movement and starts a hit reaction on a zero-damage contact.
     const auto& spec = enemies[a.item - 12];
+    if (!modern || amount > spec.defense) a.destination = {};
+    auto& p = state.player;
     state.combat = cycleTicks;
     // 38BFh resets DS:0DFD for each hit. Only the Meta-Node sets it
     // to 3 before armor, allocating a second effect even on absorption.
-    if (amount < spec.defense) {
+    if (amount < spec.defense || (modern && amount == spec.defense)) {
         if (a.item == 18) random(2);
         return;
     }

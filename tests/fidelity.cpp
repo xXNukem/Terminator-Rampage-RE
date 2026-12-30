@@ -559,6 +559,43 @@ void weaponSelection(const std::vector<Level>& maps) {
         }
     }
 }
+void modernCombat(const std::vector<Level>& maps) {
+    constexpr auto t = traces[0];
+    Game game(maps, t.floor);
+    game.modern = true;
+    auto& p = game.state.player;
+    p.pose = {{t.x / 128., t.y / 128.}, sweepAngle(t.bearing)};
+    p.weapon = 5;
+    p.invulnerable = true;
+    auto& actors = game.floor().actors;
+    const auto mark = std::find_if(actors.begin(), actors.end(), [](const Actor& a) {
+        return traces[0].matches(&a);
+    });
+    require(mark != actors.end(), "Missing burst target");
+    mark->hp = 2000;
+    for (int tick = 0; tick <= 3 * cycleTicks; ++tick) {
+        game.tick({0, 0, 0, false, tick == 0});
+        require(game.state.target == int(mark - actors.begin()), "Target flickered during burst");
+    }
+    const int damage = 2000 - mark->hp;
+    require(p.fired[5] == 4 && p.landed[5] == 4 && damage >= 20 && damage <= 220,
+            "Burst sparks absorbed a shot");
+    game.tick({0, 0, vortex::math::pi});
+    require(game.state.target != int(mark - actors.begin()), "Target persisted behind player");
+
+    auto room = arena();
+    room[0].cells[16 * 32 + 19].wall = 0;
+    Game chase(room);
+    chase.modern = true;
+    auto& guard = chase.floor().actors.emplace_back();
+    guard.item = 14;
+    guard.hp = 100;
+    guard.alarm = 1;
+    guard.pos = {20.1875, 16.5};
+    guard.destination = {18.5, 16.5};
+    for (int tick = 0; tick < cycleTicks; ++tick) chase.tick({});
+    require(guard.pos.y != 16.5 && guard.pos.x >= 20., "Guard stuck against wall");
+}
 void missedShots() {
     // DS:81A6 is 15. The border at x=31 is just beyond the 14 steps.
     // With a wall at x=18 the free position is 16.5 + (-15+31+126)/128.
@@ -592,6 +629,7 @@ void difficultyPickup(const Data& data) {
     const auto maps = loadLevels(data);
     missedShots();
     weaponSelection(maps);
+    modernCombat(maps);
     targetSweeps(maps);
     std::array<int, 2> baseline{};
     for (int difficulty = 0; difficulty < 3; ++difficulty) {

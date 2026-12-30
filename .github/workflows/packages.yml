@@ -17,7 +17,7 @@ jobs:
           - platform: Windows-x64
             runner: windows-2022
           - platform: macOS-universal
-            runner: macos-15
+            runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -37,3 +37,40 @@ jobs:
           path: build/distribution/Terminator-Rampage-RE-*-${{ matrix.platform }}.zip
           if-no-files-found: error
           compression-level: 0
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release v0.1.0-beta.2 [publish]')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify both archives and publish the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/release-assets
+          for platform in Windows-x64 macOS-universal; do
+            gh run download "$GITHUB_RUN_ID" -n "$platform" -D build/release-assets
+          done
+          cd build/release-assets
+          files=(Terminator-Rampage-RE-0.1.0-beta.2-{Windows-x64,macOS-universal}.zip)
+          for file in "${files[@]}"; do
+            unzip -tq "$file"
+            unzip -Z1 "$file" > entries.txt
+            if grep -Ei '(^|/)(global[.]bsa|game[.]mif|rampage[.]exe|.*[.](flc|sav|rgb|rgba))$' entries.txt; then
+              echo 'Unexpected game data in archive' >&2
+              exit 1
+            fi
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create v0.1.0-beta.2 --target "$GITHUB_SHA" --latest \
+            --title "The Terminator: Rampage RE — Public Beta 2" \
+            --notes-file ../../packaging/beta2.md "${files[@]}" SHA256SUMS.txt

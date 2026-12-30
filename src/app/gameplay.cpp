@@ -120,6 +120,7 @@ void Session::finishMovie() {
 
 void Session::start(int level, bool direct) {
     game = std::make_unique<Game>(levels, level, difficulty);
+    game->modern = !options.original;
     if (!direct && !options.headless) {
         if (!sessionSeed) sessionSeed = localBiosSeed();
         game->state.startRandom(sessionSeed);

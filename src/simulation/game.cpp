@@ -303,7 +303,7 @@ void Game::tick(Input input) {
     if (input.use || (input.forward > 0 && elevator(level(), p.pose, true) >= 0)) use();
     if (int(previous.pos.x) != int(p.pose.pos.x) || int(previous.pos.y) != int(p.pose.pos.y)) visit();
     collect();
-    if (state.ticks % cycleTicks == 0 || input.fire) {
+    if (modern || state.ticks % cycleTicks == 0 || input.fire) {
         const auto* actor = identify();
         const int id = actor ? int(actor - floor().actors.data()) : -1;
         if (id >= 0 && id != state.target) sound(23);

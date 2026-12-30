@@ -303,7 +303,11 @@ struct Game::EnemyTurn {
             if (arrived()) {
                 // 2F19h commits the final waypoint directly, after writing
                 // the course but before retesting the original distance.
-                a.pos = a.destination;
+                if (game.modern) {
+                    const Point delta{a.destination.x - a.pos.x, a.destination.y - a.pos.y};
+                    a.pos = game.moveActor(a.pos, delta, a.item >= 14);
+                } else
+                    a.pos = a.destination;
                 a.destination = {};
             }
         }
@@ -377,6 +381,26 @@ struct Game::EnemyTurn {
         }
         const Point step = dosDisplacement(direction, int(spec.speed * 2));
         const auto next = game.moveActor(a.pos, step, a.item >= 14);
+        if (game.modern) {
+            // Keep the valid sliding component returned by GridContact.
+            if (std::hypot(next.x - a.pos.x, next.y - a.pos.y) >= 1. / Level::cellUnits) {
+                a.pos = next;
+                return;
+            }
+            // Escape a head-on contact along the wall. Keep the chosen
+            // side for the next stride instead of retrying the same ray.
+            a.destination = {};
+            for (int turn : {128, -128}) {
+                const auto side = dosDisplacement(direction + turn, int(spec.speed * 2));
+                const auto slide = game.moveActor(a.pos, side, false);
+                if (slide.x == a.pos.x && slide.y == a.pos.y) continue;
+                a.pos = slide;
+                const auto follow = game.moveActor(slide, side, false);
+                if (follow.x != slide.x || follow.y != slide.y) a.destination = follow;
+                break;
+            }
+            return;
+        }
         // 35E0h abandons a blocked step when either component falls short.
         const auto blocked = [](double actual, double requested) {
             const int threshold = int(std::abs(requested) * Level::cellUnits) >> 1;

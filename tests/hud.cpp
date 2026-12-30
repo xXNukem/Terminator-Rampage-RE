@@ -340,6 +340,13 @@ void testHud(const Data& data) {
         return capture();
     };
 
+    checkSdl(SDL_SetRenderDrawColor(renderer, 17, 91, 53, 255) && SDL_RenderClear(renderer));
+    const auto bottom = capture().at(0, 199);
+    checkSdl(SDL_RenderClear(renderer));
+    game.modern = true;
+    hud.draw(game, 0);
+    requireHud(capture().at(0, 199) == bottom, "Modern HUD covered the bottom row");
+    game.modern = false;
     clear();
     hud.image("MAINMENU.MNU");
     const auto menu = capture();

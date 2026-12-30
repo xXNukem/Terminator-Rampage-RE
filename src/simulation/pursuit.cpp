@@ -74,6 +74,8 @@ Point Game::destination(Point from, Point player, bool seen, bool evade) {
         const int dx = std::abs(int(from.x) - int(candidate.x));
         const int dy = std::abs(int(from.y) - int(candidate.y));
         const int d = std::max(dx, dy) + std::min(dx, dy) / 4;
+        // A cell already occupied by the pursuer cannot advance a chase.
+        if (modern && !evade && !d) continue;
         if ((evade ? d < 2 : d > distance) || !actorSight(*this, from, candidate)) continue;
         // 36D5h lets a Skimmer escape to a visible cell after shooting.
         if (evade && best.x && !random(2)) continue;

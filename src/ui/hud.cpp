@@ -118,7 +118,15 @@ void Hud::View::statistics(const Game& game, const Player& p, float scale) {
 
 void Hud::View::scanner(const Game& game, float scale) {
     const float left = 318 - 66 * scale;
-    if (const auto* actor = showTarget ? game.identify() : nullptr) {
+    // The simulation samples the target before applying a shot. Drawing
+    // another sight test after the hit would use a different animation.
+    const auto target = [&]() -> const Actor* {
+        if (!game.modern || !game.state.ticks) return game.identify();
+        const auto& actors = game.floor().actors;
+        const auto id = std::size_t(game.state.target);
+        return id < actors.size() && actors[id].hostile() ? &actors[id] : nullptr;
+    };
+    if (const auto* actor = showTarget ? target() : nullptr) {
         constexpr const char* portraits[] = {"TARGSKIM", "TARGSEEK", "TARG800", "TARG101",
                                              "TARGMBOR", "TARGMGUA", "TARGMNOD"};
         const int type = actor->item - 12;
@@ -216,7 +224,7 @@ void Hud::draw(const Game& game, int page, double scale) {
             view->statistics(game, p, factor);
         }
         view->scanner(game, factor);
-        drawTexture(view->renderer, view->lastRow.get(), 0, 199);
+        if (!game.modern) drawTexture(view->renderer, view->lastRow.get(), 0, 199);
         // 170Ah runs after 4299h. Damage also covers the radar, text and row 199.
         if (game.state.player.hurt > 0) drawTexture(view->renderer, view->damageFlash.get(), 0, 0);
         break;

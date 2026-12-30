@@ -81,7 +81,7 @@ bool sparkRejects(const TargetMasks& masks, const Actor& actor, Offset view) {
 }
 
 Sample sample(const Level& map, const Actor& actor, std::size_t id, const Pose& eye, int eyeZ, unsigned time,
-              Offset relative) {
+              Offset relative, bool modern) {
     SpritePose pose;
     int base = 0;
     int scale = 256;
@@ -122,7 +122,7 @@ Sample sample(const Level& map, const Actor& actor, std::size_t id, const Pose& 
     const int first = top + count / 2;
     out.middle = coverageEdge(first, 200);
     out.end = coverageEdge(first + count, 200);
-    out.tolerance = (height & 255) / 4;
+    out.tolerance = modern ? std::max(1, height / 4) : (height & 255) / 4;
     return out;
 }
 }
@@ -132,7 +132,16 @@ const Actor* Game::aimTarget() const {
     const auto& p = state.player;
     const auto& actors = floor().actors;
     const int direction = dosDirection(p.pose.angle);
-    const Pose eye{dosPivot(p.pose), (128 - direction) * vortex::math::pi / 256};
+    const Pose eye{dosPivot(p.pose), modern ? p.pose.angle : (128 - direction) * vortex::math::pi / 256};
+    // Match the continuous world camera. FOV and aspect scale the view
+    // around this ray and do not change which actor crosses its centre.
+    const double c = std::cos(eye.angle), s = std::sin(eye.angle);
+    const auto relative = [&](Point point) {
+        if (!modern) return offset(point, eye.pos, direction);
+        const double dx = (point.x - eye.pos.x) * Level::cellUnits;
+        const double dy = (point.y - eye.pos.y) * Level::cellUnits;
+        return Offset{int(std::lround(dx * c + dy * s)), int(std::lround(dx * s - dy * c))};
+    };
     // At an integral pivot the rear wall may touch the camera exactly.
     // Vortex includes contacts at distance zero. Start the occlusion
     // query one representable value toward the player along the pivot
@@ -162,10 +171,10 @@ const Actor* Game::aimTarget() const {
             if (!a.targetable() && !a.destructible()) return {};
             // Synthetic maps for isolated logic tests can omit art.
             if (!map.targets) return vortex::world::AimTarget{a.pos, 0, 1, a.item == 18 ? .7 : .3};
-            const auto view = offset(a.pos, eye.pos, direction);
+            const auto view = relative(a.pos);
             if (view.depth <= 20 || std::abs(view.side) > 3 * Level::cellUnits) return {};
             const double depth = double(view.depth) / Level::cellUnits;
-            const auto part = sample(map, a, std::size_t(&a - actors.data()), eye, z, state.ticks, view);
+            const auto part = sample(map, a, std::size_t(&a - actors.data()), eye, z, state.ticks, view, modern);
             // 3860h rejects a zero tolerance even when no samples changed.
             if (!part.tolerance) return {};
             if (a.hostile() && depth < nearest && visible(eye.pos, a.pos)) {
@@ -180,6 +189,9 @@ const Actor* Game::aimTarget() const {
     // Apply after depth selection so a rejected foreground actor does
     // not expose a target behind it. 39ABh substitutes a grenade effect.
     const auto filtered = [&](const Actor* actor) -> const Actor* {
+        // Hit sparks are visual effects. The DOS perception bit can lag
+        // behind moving doors by an AI cycle, so check live geometry.
+        if (modern) return !actor->item || visible(eye.pos, actor->pos) ? actor : nullptr;
         // 3833h tests the actor's +14h bit 2 *after* depth selection.
         // A projected sprite can have no line of sight to the player
         // (e.g. behind a corner). Until the first AI update, use the
@@ -201,13 +213,13 @@ const Actor* Game::aimTarget() const {
     // scenery. 5256/380B compare the middle half, rejecting a quarter hidden.
     const auto front =
         sample(map, *pick.actor, std::size_t(pick.actor - actors.data()), eye, z, state.ticks,
-               offset(pick.actor->pos, eye.pos, direction));
+               relative(pick.actor->pos), modern);
     const auto covering = front.pixels & central.pixels;
     int occluded = 0;
     for (int row = central.middle; row < central.end; ++row)
         occluded += covering[row];
     // 3864h compares AH with the quarter-height byte using signed JL.
-    const int changed = occluded >= 128 ? occluded - 256 : occluded;
+    const int changed = !modern && occluded >= 128 ? occluded - 256 : occluded;
     return changed < central.tolerance ? filtered(best) : pick.actor;
 }
 
