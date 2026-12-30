@@ -31,13 +31,14 @@ function(tr_vortex)
         find_package(Git REQUIRED)
         set(VORTEX_BUILD_GPU_DEMO OFF)
         FetchContent_Declare(vortex
-            URL https://codeload.github.com/xXNukem/Vortex-Engine/tar.gz/b700d5f6057e9f6d44f306c624266913fc1e2141
-            URL_HASH SHA256=446760953896043e561ad0bf5e45108d34648e3f99494eb19fbf2690908fecc9
+            URL https://codeload.github.com/xXNukem/Vortex-Engine/tar.gz/245890276b11dd48d41ebc4d2e53c519c121b4e8
+            URL_HASH SHA256=1d4ce3a993b2c48ec7ea568deea893b95bc478509098799635dd45eb741cd6b4
             PATCH_COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=<SOURCE_DIR>/.."
                 "${GIT_EXECUTABLE}" apply --no-index "${PROJECT_SOURCE_DIR}/packaging/vortex.patch")
         FetchContent_MakeAvailable(vortex)
-        if(NOT EXISTS "${vortex_SOURCE_DIR}/include/vortex/render/first_person/regional_sampling.h")
-            message(FATAL_ERROR "Vortex needs regional sampling. Use a fresh build without a source override.")
+        if(NOT EXISTS "${vortex_SOURCE_DIR}/include/vortex/render/first_person/regional_sampling.h" OR
+           NOT EXISTS "${vortex_SOURCE_DIR}/include/vortex/render/first_person/sprites/indexed_image_cache.h")
+            message(FATAL_ERROR "Vortex needs the indexed image cache and regional sampling. Use a fresh build without a source override.")
         endif()
         set(logo_root "${vortex_SOURCE_DIR}" PARENT_SCOPE)
     endif()

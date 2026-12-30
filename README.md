@@ -77,7 +77,7 @@ Press **O** on the main menu to open **Options**. Under **Gameplay → Movement*
 
 ## About Vortex Engine
 
-[Vortex Engine](https://github.com/xXNukem/Vortex-Engine) provides software and GPU rendering, audio, input and presentation. Rampage implements its game rules, original file formats and DOS-specific sampling conventions. The build downloads [Vortex b700d5f](https://github.com/xXNukem/Vortex-Engine/tree/b700d5f6057e9f6d44f306c624266913fc1e2141) and applies the [renderer patch](packaging/vortex.patch) to the build copy. A separate local engine checkout is optional.
+[Vortex Engine](https://github.com/xXNukem/Vortex-Engine) provides software and GPU rendering, audio, input and presentation. Rampage implements its game rules, original file formats and DOS-specific sampling conventions. The build downloads [Vortex 2458902](https://github.com/xXNukem/Vortex-Engine/tree/245890276b11dd48d41ebc4d2e53c519c121b4e8) and applies the [renderer patch](packaging/vortex.patch) to the build copy. Parallel scene preparation, sprite caching and depth transfers now ship in Vortex. The local patch adds discrete sampling for historical rendering. See the [ownership and compatibility review](docs/integration/vortex.md).
 
 ## Build from source
 

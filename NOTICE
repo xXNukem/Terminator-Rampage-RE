@@ -12,7 +12,7 @@ folder of each distribution and in packaging/licenses in the source tree.
 
 Vortex Engine (MIT), Carlos de la Barrera Pérez
 https://github.com/xXNukem/Vortex-Engine
-Based on b700d5f6057e9f6d44f306c624266913fc1e2141 with the regional
+Based on 245890276b11dd48d41ebc4d2e53c519c121b4e8 with the regional
 sampling, wall, lighting and renderer changes in packaging/vortex.patch.
 The Vortex logo identifies the engine and belongs to its owner.
 

@@ -11,6 +11,7 @@
 #include <vortex/core/frame_sequence.h>
 #include <vortex/render/first_person/planes/plane_regions.h>
 #include <vortex/render/first_person/render_workers.h>
+#include <vortex/render/first_person/sprites/indexed_image_cache.h>
 #include <vortex/render/first_person/walls/wall_catalog.h>
 #ifdef TR_GPU
 #include <vortex/gpu/presenter.h>
@@ -34,15 +35,15 @@ vortex::IndexedTextureSource source(const Image& image) {
 }
 struct Sequence {
     int count;
-    // One slot per distinct (frame, DOS row) used on this floor.
-    std::vector<std::array<std::size_t, lighting::rowCount>> frames;
+    // One handle per (frame, DOS row). Vortex owns physical slot reuse.
+    std::vector<std::array<vortex::sprites::IndexedImageCache::Handle, lighting::rowCount>> frames;
 };
 #ifdef TR_GPU
 struct Device {
     vortex::gpu::SceneMaterials materials;
     vortex::gpu::SceneRenderer scene;
-    explicit Device(SDL_GPUDevice* gpu)
-        : materials(gpu, {}), scene(gpu, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM) {}
+    Device(SDL_GPUDevice* gpu, fp::RenderWorkers& workers)
+        : materials(gpu, {}), scene(gpu, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, workers) {}
 };
 #endif
 }
@@ -75,16 +76,8 @@ struct Scene::View {
     double zScale = 0, wallHeight = 0, eyeHeight = 0;
     vortex::planes::RegionSet regions;
     std::vector<vortex::planes::RegionMaterials> surfaces;
-    vortex::sprites::Bank bank;
+    vortex::sprites::IndexedImageCache spriteCache;
     std::map<std::string, Sequence> slots;
-    // Each handle lives in a fixed-size sequence table until the next bind.
-    // Reuse a matching image extent only after the previous draw has returned.
-    struct Slot {
-        std::size_t* owner;
-        std::uint64_t used;
-    };
-    std::vector<Slot> resident;
-    std::uint64_t frameId = 0;
     std::vector<vortex::sprites::Instance> sprites;
     // A deque keeps the borrowed axes stable while appending more sprites.
     std::deque<sprite::Axes> axes;
@@ -164,9 +157,8 @@ struct Scene::View {
             }
         });
         if (!grid->valid()) grid.reset();
-        resident.clear();
+        spriteCache.clear();
         slots.clear();
-        bank = vortex::sprites::Bank{};
         loaded = &map;
         completeFloor = discrete;
         if (discrete) selectPlanes(true);
@@ -186,41 +178,15 @@ struct Scene::View {
         const auto frame = cycle.sample(unsigned(pose.frame)).frame;
         const auto row = materials.at(pos);
         auto& handle = seq.frames[frame][row];
-        if (!handle) {
+        return spriteCache.resolve(handle, materials.colors(row), [&] {
             const auto& img = art.get(pose.file, int(frame));
-            const vortex::sprites::IndexedImageSource image{source(img), img.width / 2, img.height};
-            // Prefer a stale animation frame over an image still in use last
-            // frame. Evicting the first match can cascade into multiple uploads.
-            std::size_t index = resident.size();
-            auto oldest = frameId;
-            for (std::size_t i = 0; i < resident.size(); ++i) {
-                const auto& texture = bank.images[i].texture;
-                if (resident[i].used < oldest && texture.width == img.width && texture.height == img.height) {
-                    oldest = resident[i].used;
-                    index = i;
-                }
-            }
-            if (index == resident.size()) {
-                bank.appendIndexed(std::array{image}, [](const auto& entry, auto) { return entry; },
-                                   &materials.colors(row));
-                resident.push_back({&handle, frameId});
-            } else {
-                auto& slot = resident[index];
-                auto& replacement = bank.editImage(index);
-                replacement.texture = image.pixels.expand(materials.colors(row), 0, 0, &replacement.indices);
-                *slot.owner = 0;
-                slot.owner = &handle;
-            }
-            handle = index + 1;
-        }
-        const auto index = handle - 1;
-        resident[index].used = frameId;
-        return index;
+            return vortex::sprites::IndexedImageSource{source(img), img.width / 2, img.height};
+        });
     }
     void place(const SpritePose& pose, Point pos, int z, double size, double ratio,
                std::optional<sprite::Offset> relative) {
         const auto index = spriteSlot(pose, pos);
-        const auto& image = bank.images.at(index).texture;
+        const auto& image = spriteCache.bank().images.at(index).texture;
         // Correct square-pixel aspect in Z only. A 128-pixel image always
         // spans a single tile laterally, regardless of the ceiling height.
         vortex::sprites::Instance instance{
@@ -242,8 +208,8 @@ struct Scene::View {
     void actors(const Game& game, Pose camera, bool reference) {
         // Populate the initial catalog on both sides of the player so the
         // first turn does not grow the atlas one decoration at a time.
-        const bool firstView = resident.empty();
-        ++frameId;
+        const bool firstView = spriteCache.bank().images.empty();
+        spriteCache.beginFrame();
         sprites.clear();
         // D28Ah and D46Eh discard the entire flat before projection
         // when its anchor is at most 20 DOS units in front of the eye.
@@ -486,7 +452,7 @@ struct Scene::View {
                               200.};
         fp::SceneStyle style;
         const fp::RegionLayer planes{regions, surfaces};
-        const fp::SpriteLayer layer{&bank, &sprites};
+        const fp::SpriteLayer layer{&spriteCache.bank(), &sprites};
         fp::MaskedWallLayer holes{transparent,
                                   [](const void* ctx, std::uint16_t material) {
                                       const auto& view = *static_cast<const View*>(ctx);
@@ -512,13 +478,9 @@ struct Scene::View {
         auto device = [&]() -> SDL_GPUTexture* {
             auto* handle = vortex::gpu::presenterDevice(renderer);
             if (!handle) return nullptr;
-            if (!gpu) gpu = std::make_unique<Device>(handle);
-            auto deviceSampling = sampling;
-#ifdef VORTEX_REGIONAL_WORKERS
-            if (!discrete) deviceSampling.workers = &workers;
-#endif
+            if (!gpu) gpu = std::make_unique<Device>(handle, workers);
             if (!gpu->materials.renderWithRegions(gpu->scene, camera, style, planes, {1, 0},
-                                                  materials.sources(), deviceSampling))
+                                                  materials.sources(), sampling))
                 return nullptr;
             return gpu->scene.colorTarget();
         };
@@ -548,7 +510,7 @@ void Scene::reportResidency() const {
     if (view->gpu)
         std::cout << "Atlas generations: materials " << view->gpu->materials.atlasGeneration()
                   << ", sprites " << view->gpu->scene.spriteAtlasGeneration()
-                  << ", sprite slots " << view->resident.size() << "\n";
+                  << ", sprite slots " << view->spriteCache.bank().images.size() << "\n";
 #endif
 }
 SDL_Texture* Scene::draw(const Game& g, Pose p, int w, int h, int fov, video::Backend b) {
