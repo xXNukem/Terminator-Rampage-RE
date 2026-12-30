@@ -4,7 +4,13 @@ The Terminator: Rampage RE es una reimplementación nativa y no oficial del jueg
 
 Se necesita una instalación original del usuario, con GLOBAL.BSA, GAME.MIF y las películas FLC. El programa lee estos archivos sin modificarlos. Los archivos propietarios, los volcados de memoria y las capturas quedan fuera del repositorio. Para la iluminación original se lee también RAMPAGE.EXE como archivo de datos, sin ejecutarlo. La edición verificada ocupa 69 044 bytes. Si falta, se avisa y se mantienen los colores sin traducción. Se rechazan ejecutables de firma distinta. Este proyecto es independiente de Bethesda Softworks y de los titulares de The Terminator.
 
-## Empezar en macOS
+## Instalar la beta
+
+[Descargar la versión 0.1.0-beta.1](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.1) · [Apoyar a xXNukem en Ko-fi](https://ko-fi.com/xxnukem)
+
+Extrae el ZIP completo. En macOS 13 o posterior, abre `TerminatorRampageRE.app`. La aplicación universal incluye Apple Silicon e Intel, tiene firma ad hoc y carece de notarización. En Windows x64, abre `TerminatorRampageRE.exe` y mantén `SDL3.dll` junto al ejecutable. Si los datos están en la carpeta RAMPAGE del escritorio, el port los detecta al arrancar. Si no encuentra la carpeta, te pedirá que la elijas. Para cambiarla utiliza `--browse`.
+
+## Compilar en macOS
 
 Se presupone SDL3 con configuración CMake y Git. CMake descarga la revisión fijada de Vortex y aplica el parche de compatibilidad en el directorio de compilación. Para la presentación de referencia se puede añadir `--original`. Desde el directorio del proyecto, ejecutar lo siguiente.
 

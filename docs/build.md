@@ -1,6 +1,21 @@
 # Compilación y ejecución
 
-Se usan CMake 3.21 o posterior, C++17, SDL3 3.4 con el paquete de CMake y una copia de Vortex Engine con FM. La prueba local usó Apple Clang 21.0.0, CMake 4.4.4, SDL 3.4.22 y VortexEngine b700d5f con los cambios locales de TR-007 y [TR-008](TR-008.md). Para compilar se necesitan las cabeceras públicas regional_sampling.h y walls/wall_sampling.h con capU y capV y las bibliotecas correspondientes. Se requiere el SDK de macOS. El compilador Objective-C++ solo se usa en la prueba de eventos nativos. Vortex gestiona su propia dependencia ymfm fijada por revisión. Una configuración nueva puede necesitar acceso a red para esa dependencia.
+## Beta pública 0.1.0-beta.1
+
+Para jugar, descarga el [ZIP de tu plataforma](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.1) y extráelo. Necesitas tu instalación original de DOS. La [guía de inicio](README-es.md) explica cómo elegir la carpeta y configurar el juego.
+
+Para desarrollar se usan Git, CMake 3.21 o posterior, C++17 y SDL3 3.4 con el paquete de CMake. En una compilación nueva CMake descarga [Vortex Engine b700d5f](https://github.com/xXNukem/Vortex-Engine/tree/b700d5f6057e9f6d44f306c624266913fc1e2141) y aplica [el parche de renderizado](../packaging/vortex.patch) dentro del árbol de compilación. Vortex descarga ymfm. La primera configuración requiere conexión para ambas dependencias. Los archivos descargados se verifican por SHA-256. La huella del manifiesto de fuentes de Vortex en esta versión es `b7c9f59476efb45435276b96a2dae692c9b0abeed09412ca39eecc5c86de6ef3`.
+
+El parche incluye el muestreo regional y las extensiones de paredes de TR-007 y TR-008. Se conserva la licencia MIT del motor. El motor y el port se compilan juntos para mantener las mismas cabeceras y bibliotecas. Para trabajar con una copia propia indica `-DFETCHCONTENT_SOURCE_DIR_VORTEX=/ruta/a/VortexEngine`. Esa copia debe tener ya las extensiones. CMake la utiliza sin modificarla. Las cachés de desarrollo antiguas pueden conservar esta opción. Para probar la descarga predeterminada usa un directorio de compilación nuevo.
+
+## Preparar los paquetes
+
+Ejecuta los scripts desde la raíz en el sistema correspondiente. Ambos escriben en `build/distribution`. Si ya existe el paquete anterior, muévelo junto con su carpeta de preparación antes de volver a ejecutar el script.
+
+- **macOS**. Con Xcode o las herramientas de línea de órdenes, Git y CMake, ejecuta `bash packaging/macos.sh`. El script compila SDL 3.4.22 estática, genera arm64 y x86_64 para macOS 13 o posterior, revisa las bibliotecas enlazadas y firma localmente la aplicación. La firma es ad hoc y carece de notarización.
+- **Windows x64**. Con Visual Studio 2022 y su carga de escritorio C++, PowerShell 7.3 o posterior, Git y CMake, ejecuta `pwsh -File packaging/windows.ps1`. El script verifica SDL3 y DXC, genera los shaders DXIL y SPIR-V, compila con MSVC y coloca SDL3.dll junto al ejecutable. El binario se distribuye sin firma.
+
+[GitHub Actions](../.github/workflows/packages.yml) ejecuta las comprobaciones sin datos del juego. La validación completa con recursos originales se realiza localmente. Los ZIP incluyen instrucciones y licencias.
 
 ## Imagen de Vortex y datos privados
 
@@ -10,7 +25,7 @@ Las sesiones con `--frames`, `--headless`, `--level`, reproducciones directas o 
 
 ## macOS
 
-Desde el directorio del proyecto, con SDL3 instalado y la copia hermana VortexEngine disponible, ejecutar los siguientes comandos.
+Desde el directorio del proyecto, con SDL3 instalado, ejecutar los siguientes comandos.
 
 ```sh
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
@@ -27,14 +42,14 @@ app=build/release/TerminatorRampageRE.app/Contents/MacOS/TerminatorRampageRE
 "$app" --data-dir "$HOME/Desktop/RAMPAGE"
 ```
 
-Se admite abrir el paquete de aplicación en Finder. El binario enlaza las bibliotecas locales. No se preparó un instalador autónomo, firma de distribución ni notarización. El orden de resolución es argumento, preferencia guardada, RAMPAGE_DIR, carpeta del escritorio. Si la carpeta falta se ofrece el selector en ejecución interactiva. Para forzar el selector usar `--browse`. La ruta de instalación y los ajustes se escriben al salir normalmente. La aplicación usa SDL_GetPrefPath con Vortex y TerminatorRampageRE. En macOS corresponde normalmente a `~/Library/Application Support/Vortex/TerminatorRampageRE/`.
+Se admite abrir el paquete de aplicación en Finder. La compilación de desarrollo enlaza las bibliotecas locales. El ZIP de distribución incluye SDL3 estática. El orden de resolución es argumento, preferencia guardada, RAMPAGE_DIR, carpeta del escritorio. Si la carpeta falta se ofrece el selector en ejecución interactiva. Para forzar el selector usar `--browse`. La ruta de instalación y los ajustes se escriben al salir normalmente. La aplicación usa SDL_GetPrefPath con Vortex y TerminatorRampageRE. En macOS corresponde normalmente a `~/Library/Application Support/Vortex/TerminatorRampageRE/`.
 
 ## Windows x64 y Linux
 
-TR-008 verificó el enlace cruzado x64 para CPU con LLVM-MinGW UCRT y SDL 3.4.22. El ejecutable de prueba y sus DLL están en `build/tr008/windows-x64`. Quedan pendientes la ejecución en Windows y el backend GPU, que requiere `dxc` en la máquina de compilación. Para compilar solo CPU usar `-DVORTEX_ENABLE_GPU=OFF` en un directorio nuevo y ejecutar con `--renderer cpu`. Linux sigue pendiente. En Windows, abrir una consola de herramientas de Visual Studio con SDL3 para x64 y las herramientas que requiere el backend GPU de Vortex. Con los paquetes localizables por CMake se puede usar lo siguiente desde PowerShell.
+TR-008 verificó el enlace cruzado x64 para CPU con LLVM-MinGW UCRT y SDL 3.4.22. El ejecutable de prueba y sus DLL están en `build/tr008/windows-x64`. Para esta beta se usa el script anterior. La prueba interactiva de la campaña con GPU en hardware Windows sigue pendiente. Para compilar solo CPU usar `-DVORTEX_ENABLE_GPU=OFF` en un directorio nuevo y ejecutar con `--renderer cpu`. Linux sigue pendiente. En Windows, abrir una consola de herramientas de Visual Studio con SDL3 para x64 y las herramientas que requiere el backend GPU de Vortex. Con los paquetes localizables por CMake se puede usar lo siguiente desde PowerShell.
 
 ```powershell
-cmake -S . -B build/windows -A x64 -DFETCHCONTENT_SOURCE_DIR_VORTEX=../VortexEngine
+cmake -S . -B build/windows -A x64
 cmake --build build/windows --config Release --target TerminatorRampageRE --parallel
 .\build\windows\Release\TerminatorRampageRE.exe --data-dir "$HOME\Desktop\RAMPAGE" --renderer gpu --width 3440 --height 1440 --aspect auto
 ```

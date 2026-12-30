@@ -1,8 +1,12 @@
-# Incidencias después de TR-008
+# Incidencias de la beta 0.1.0-beta.1
+
+- En las [puertas abatibles](fidelity/movement.md) se ha corregido la pérdida de la textura contra el muro. La comparación con VGA de la animación completa sigue pendiente. En alta resolución hay pequeñas diferencias de muestreo entre CPU y Metal en el fondo.
+- La prueba de cadencia en un panel ultraancho de más de 60 Hz sigue pendiente. La validación de Windows en el servidor de compilación no mide el rendimiento de una partida en una GPU de usuario.
+- La aplicación macOS tiene firma ad hoc y carece de notarización. La versión Windows se distribuye sin firma. Consulta [compatibilidad](compatibility.md) y [compilación](build.md).
+
+## Resultados históricos de TR-008
 
 **P1-02 sigue abierta.** En 15-2 quedan 60 píxeles distintos en la máscara de mundo. En 11-2 cambian ocho píxeles respecto a TR-007 y aumenta ligeramente el error absoluto. Faltan una secuencia VGA de apertura con fase observada y una captura DOS continua de emisión, receptor y color de un efecto móvil. Las referencias históricas de 26 y 32 se mantienen en el total. La región inferior coincide en los giros sincronizados. Véanse la [matriz](fidelity/matrix.md) y el [informe](TR-008.md).
-
-Para publicar falta comprobar la cadencia en un panel ultraancho de más de 60 Hz, probar Windows x64 en destino y preparar un paquete macOS distribuible. La aplicación local utiliza bibliotecas del equipo.
 
 ## Incidencias después de TR-007
 
