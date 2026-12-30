@@ -15,6 +15,7 @@ AGENTS.md
 *.bmp
 *.png
 *.wav
+!/packaging/icons/*.png
 !/docs/images/terminator-rampage-re.png
 
 __pycache__/

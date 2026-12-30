@@ -11,7 +11,7 @@
 [![Vortex Engine](https://img.shields.io/badge/Powered_by-Vortex_Engine-b8cee5?style=for-the-badge&labelColor=101a2b)](https://github.com/xXNukem/Vortex-Engine)
 [![Public beta](https://img.shields.io/badge/Status-Public_Beta-dc3026?style=for-the-badge&labelColor=101a2b)](https://github.com/xXNukem/Terminator-Rampage-RE/releases)
 
-**[Download the beta](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.1)** · [Guía en español](docs/README-es.md) · [Report a bug](https://github.com/xXNukem/Terminator-Rampage-RE/issues)
+**[Download the beta](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.2)** · [Guía en español](docs/README-es.md) · [Report a bug](https://github.com/xXNukem/Terminator-Rampage-RE/issues)
 
 </div>
 
@@ -27,13 +27,13 @@ The port reads the levels, artwork, sounds, music and movies from your own DOS i
 
 **You need your own complete installation of the original DOS game.** Game files are not included.
 
-| System | Public beta 0.1.0-beta.1 | Launch |
+| System | Public beta 0.1.0-beta.2 | Launch |
 |---|---|---|
-| macOS 13 or later, Apple Silicon and Intel | [Download universal ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.1/Terminator-Rampage-RE-0.1.0-beta.1-macOS-universal.zip) | Open `TerminatorRampageRE.app` |
-| Windows x64 | [Download x64 ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.1/Terminator-Rampage-RE-0.1.0-beta.1-Windows-x64.zip) | Run `TerminatorRampageRE.exe` with `SDL3.dll` beside it |
+| macOS 13 or later, Apple Silicon and Intel | [Download universal ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.2/Terminator-Rampage-RE-0.1.0-beta.2-macOS-universal.zip) | Open `TerminatorRampageRE.app` |
+| Windows x64 | [Download x64 ZIP](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.2/Terminator-Rampage-RE-0.1.0-beta.2-Windows-x64.zip) | Run `TerminatorRampageRE.exe` with `SDL3.dll` beside it |
 
-1. Extract the entire ZIP. [SHA-256 checksums](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.1/SHA256SUMS.txt) are available for both downloads.
-2. Keep `GLOBAL.BSA`, `GAME.MIF`, `RAMPAGE.EXE` and the original FLC movies together. The game looks for a folder named `RAMPAGE` on your Desktop or asks you to choose the installation folder. To change it later, launch with `--browse`.
+1. Extract the entire ZIP. [SHA-256 checksums](https://github.com/xXNukem/Terminator-Rampage-RE/releases/download/v0.1.0-beta.2/SHA256SUMS.txt) are available for both downloads.
+2. Keep `GLOBAL.BSA`, `GAME.MIF`, `RAMPAGE.EXE` and the original FLC movies together. Place them beside the EXE or beside the .app bundle. Otherwise the game checks your saved folder, then asks you to choose one. An explicit `--data-dir DIR` takes priority. To change it later, launch with `--browse`.
 3. Start a new game, select a difficulty with the arrow keys and press Enter. Walk up to the first door and press **E**.
 
 The macOS build uses an ad hoc signature and has not been notarized. The Windows build is unsigned. Your operating system may ask you to confirm the publisher.
@@ -58,6 +58,8 @@ The macOS build uses an ad hoc signature and has not been notarized. The Windows
 | Select weapon | 1–8 or mouse wheel |
 | Map | Tab |
 | Pause, save or load | Esc |
+
+**Graphics → FOV** adjusts the horizontal field of view at 4:3 in five-degree steps from 60 to 120. Choose 90 for the original angle. Auto expands the sides on wider screens while keeping the vertical view, weapon and HUD scale. VSync takes priority over the FPS limit. Disable VSync to use a software cap. [Changes](CHANGELOG.md)
 
 Press **O** on the main menu to open **Options**. Under **Gameplay → Movement**, **Auto** gives you uniform speed in all directions during normal play. With `--original`, Auto restores the shorter DOS sidestep and additive diagonal movement. Select **DOS** or **Uniform** to keep your preference at any resolution. [Movement measurements](docs/fidelity/movement.md) · [Full controls in Spanish](docs/controls.md)
 

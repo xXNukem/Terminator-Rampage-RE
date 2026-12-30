@@ -46,10 +46,11 @@ void Session::settings(ui::SettingsMenu::Command command) {
         cfg.renderer = cycle(cfg.renderer, 3);
         break;
     case Menu::aspect:
-        cfg.aspect = cycle(cfg.aspect, 4);
+        cfg.aspect = cycle(cfg.aspect, 5);
         break;
     case Menu::fov:
-        cfg.fov = std::clamp(cfg.fov + direction * 2, 45, 120);
+        // Snap legacy two-degree profiles in the requested direction.
+        cfg.fov = std::clamp((cfg.fov + (direction > 0 ? 5 : -1)) / 5 * 5, 60, 120);
         break;
     case Menu::limit:
         cfg.limit = cycle(cfg.limit / 30, 9) * 30;

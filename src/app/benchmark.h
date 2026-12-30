@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <iostream>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -55,8 +56,11 @@ struct BenchmarkStats {
         const auto count = timings.size();
         if (!count) return;
         std::sort(timings.begin(), timings.end());
+        const auto worst = (count + 99) / 100;
+        const double low = 1000. * worst / std::accumulate(timings.end() - worst, timings.end(), 0.);
         std::cout << "BENCHMARK " << (gpu ? "GPU" : "CPU") << " " << worldW << "x" << worldH
                   << " FOV " << fov << " frames " << count << " FPS " << count / seconds
+                  << " low1 " << low << " peak " << timings.back()
                   << " ms/frame " << seconds * 1000 / count << " p95 "
                   << timings[(count - 1) * 95 / 100] << " p99 "
                   << timings[(count - 1) * 99 / 100] << " draw ms " << drawingNs / 1e6 / count

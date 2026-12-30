@@ -16,23 +16,23 @@ using Menu = SettingsMenu;
 using Field = Menu::Field;
 constexpr int keys = 4;
 constexpr std::array<std::string_view, 4> names{"GRAPHICS", "SOUND", "CONTROLS", "GAMEPLAY"};
-constexpr Field fields[][7] = {
-    {Menu::resolution, Menu::fullscreen, Menu::renderer, Menu::aspect, Menu::sync, Menu::limit, Menu::none},
+constexpr Field fields[][8] = {
+    {Menu::resolution, Menu::fullscreen, Menu::renderer, Menu::aspect, Menu::sync, Menu::limit, Menu::fov, Menu::none},
     {Menu::musicSwitch, Menu::music, Menu::soundSwitch, Menu::sound, Menu::none},
     {Menu::sensitivity, Menu::invert, Menu::keyboard, Menu::none},
-    {Menu::fov, Menu::smooth, Menu::scale, Menu::movement, Menu::none}};
+    {Menu::smooth, Menu::scale, Menu::movement, Menu::none}};
 constexpr const char* actions[] = {"FORWARD", "BACK", "LEFT", "RIGHT", "USE", "RUN", "MAP"};
 constexpr const char* labels[] = {"RESOLUTION", "FULLSCREEN", "VSYNC",       "RENDERER",    "ASPECT",
-                                  "VIEW ANGLE", "FPS LIMIT",  "MOUSE SPEED", "INVERT TURN", "SMOOTH VIEW",
+                                  "FOV",        "FPS LIMIT",  "MOUSE SPEED", "INVERT TURN", "SMOOTH VIEW",
                                   "HUD SCALE",  "MUSIC VOL.", "SOUND VOL.",  "KEYBOARD",    "DEFAULTS",
                                   "RETURN",     "MUSIC",      "SOUND FX",    "KEYBOARD",    "MOVEMENT"};
 constexpr const char* help[] = {"WINDOW SIZE",   "FULL SCREEN",    "VERTICAL SYNC", "WORLD DISPLAY",
-                                "SCREEN RATIO",  "FIELD OF VIEW",  "FRAME LIMIT",   "TURN RATE",
+                                "SCREEN RATIO",  "DEFAULT 90 AT 4:3",  "FRAME LIMIT",   "TURN RATE",
                                 "MOUSE AXIS",    "INTERPOLATION",  "DISPLAY SIZE",  "MUSIC LEVEL",
                                 "EFFECTS LEVEL", "ASSIGN KEYS",    "RESET ALL",     "BACK TO SETUP",
                                 "MUSIC SWITCH",  "EFFECTS SWITCH", "ASSIGN KEY",    "WALK AND RUN"};
 constexpr const char* drivers[] = {"AUTO", "CPU", "GPU"};
-constexpr const char* ratios[] = {"4:3", "AUTO", "16:9", "21:9"};
+constexpr const char* ratios[] = {"4:3", "AUTO", "16:9", "21:9", "32:9"};
 
 // Translate a single original cel to the common MNU palette once, on entry.
 Image cel(const Data& data, const Palette& palette, const char* file, int frame) {

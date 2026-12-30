@@ -23,6 +23,7 @@
 #include <map>
 #include <limits>
 #include <stdexcept>
+#include <thread>
 
 namespace tr {
 namespace fp = vortex::first_person;
@@ -50,7 +51,7 @@ struct Scene::View {
     SDL_Renderer* renderer;
     const Level* loaded = nullptr;
     bool completeFloor = false;
-    fp::RenderWorkers workers;
+    fp::RenderWorkers workers{std::clamp(std::thread::hardware_concurrency(), 1u, 12u)};
     fp::RenderBuffers buffers;
     std::vector<std::uint32_t> pixels;
     lighting::Field lighting;
@@ -76,6 +77,14 @@ struct Scene::View {
     std::vector<vortex::planes::RegionMaterials> surfaces;
     vortex::sprites::Bank bank;
     std::map<std::string, Sequence> slots;
+    // Each handle lives in a fixed-size sequence table until the next bind.
+    // Reuse a matching image extent only after the previous draw has returned.
+    struct Slot {
+        std::size_t* owner;
+        std::uint64_t used;
+    };
+    std::vector<Slot> resident;
+    std::uint64_t frameId = 0;
     std::vector<vortex::sprites::Instance> sprites;
     // A deque keeps the borrowed axes stable while appending more sprites.
     std::deque<sprite::Axes> axes;
@@ -155,6 +164,7 @@ struct Scene::View {
             }
         });
         if (!grid->valid()) grid.reset();
+        resident.clear();
         slots.clear();
         bank = vortex::sprites::Bank{};
         loaded = &map;
@@ -170,8 +180,7 @@ struct Scene::View {
         }
         return it->second;
     }
-    void place(const SpritePose& pose, Point pos, int z, double size, double ratio,
-               std::optional<sprite::Offset> relative) {
+    std::size_t spriteSlot(const SpritePose& pose, Point pos) {
         auto& seq = sequence(pose.file);
         const vortex::FrameSequence cycle{unsigned(seq.count), vortex::Playback::loop};
         const auto frame = cycle.sample(unsigned(pose.frame)).frame;
@@ -180,11 +189,33 @@ struct Scene::View {
         if (!handle) {
             const auto& img = art.get(pose.file, int(frame));
             const vortex::sprites::IndexedImageSource image{source(img), img.width / 2, img.height};
-            handle = 1 + bank.appendIndexed(
-                             std::array{image}, [](const auto& entry, auto) { return entry; },
-                             &materials.colors(row));
+            std::size_t index = 0;
+            for (; index < resident.size(); ++index) {
+                const auto& texture = bank.images[index].texture;
+                if (resident[index].used != frameId && texture.width == img.width &&
+                    texture.height == img.height)
+                    break;
+            }
+            if (index == resident.size()) {
+                bank.appendIndexed(std::array{image}, [](const auto& entry, auto) { return entry; },
+                                   &materials.colors(row));
+                resident.push_back({&handle, frameId});
+            } else {
+                auto& slot = resident[index];
+                auto& replacement = bank.editImage(index);
+                replacement.texture = image.pixels.expand(materials.colors(row), 0, 0, &replacement.indices);
+                *slot.owner = 0;
+                slot.owner = &handle;
+            }
+            handle = index + 1;
         }
         const auto index = handle - 1;
+        resident[index].used = frameId;
+        return index;
+    }
+    void place(const SpritePose& pose, Point pos, int z, double size, double ratio,
+               std::optional<sprite::Offset> relative) {
+        const auto index = spriteSlot(pose, pos);
         const auto& image = bank.images.at(index).texture;
         // Correct square-pixel aspect in Z only. A 128-pixel image always
         // spans a single tile laterally, regardless of the ceiling height.
@@ -205,6 +236,10 @@ struct Scene::View {
         sprites.push_back(instance);
     }
     void actors(const Game& game, Pose camera, bool reference) {
+        // Populate the initial catalog on both sides of the player so the
+        // first turn does not grow the atlas one decoration at a time.
+        const bool firstView = resident.empty();
+        ++frameId;
         sprites.clear();
         // D28Ah and D46Eh discard the entire flat before projection
         // when its anchor is at most 20 DOS units in front of the eye.
@@ -212,6 +247,7 @@ struct Scene::View {
         const Point forward{std::cos(camera.angle), std::sin(camera.angle)};
         const int direction = dosDirection(camera.angle);
         const auto add = [&](const SpritePose& pose, Point p, int z, double size = 1, double ratio = 1) {
+            if (firstView) spriteSlot(pose, p);
             std::optional<sprite::Offset> relative;
             if (reference) {
                 relative = sprite::offset(p, eye, direction);
@@ -499,6 +535,14 @@ struct Scene::View {
 };
 Scene::Scene(const Data& d, Art& a, SDL_Renderer* r) : view(std::make_unique<View>(d, a, r)) {}
 Scene::~Scene() = default;
+void Scene::reportResidency() const {
+#ifdef TR_GPU
+    if (view->gpu)
+        std::cout << "Atlas generations: materials " << view->gpu->materials.atlasGeneration()
+                  << ", sprites " << view->gpu->scene.spriteAtlasGeneration()
+                  << ", sprite slots " << view->resident.size() << "\n";
+#endif
+}
 SDL_Texture* Scene::draw(const Game& g, Pose p, int w, int h, int fov, video::Backend b) {
     return view->draw(g, p, w, h, fov, b);
 }

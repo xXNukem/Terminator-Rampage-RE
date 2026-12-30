@@ -3,7 +3,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $base = "$PWD/build/distribution"
 $build = "$base/win"
 $stage = "$base/windows-x64"
-$zip = "$base/Terminator-Rampage-RE-0.1.0-beta.1-Windows-x64.zip"
+$zip = "$base/Terminator-Rampage-RE-0.1.0-beta.2-Windows-x64.zip"
 if ((Test-Path $stage) -or (Test-Path $zip)) { throw "Move previous Windows package out of $base first" }
 New-Item -ItemType Directory -Force $base | Out-Null
 function Get-VerifiedArchive($Name, $Uri, $Digest) {
@@ -23,6 +23,8 @@ ctest --test-dir $build -C Release -R '^(malformed|preferences)$' --no-tests=err
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item "$build/Release/TerminatorRampageRE.exe","$sdl/lib/x64/SDL3.dll",'LICENSE','NOTICE','packaging/START-HERE.txt' $stage
 Copy-Item packaging/licenses $stage -Recurse
+if (!(Test-Path "$stage/SDL3.dll")) { throw 'Missing SDL3' }
+if (Get-ChildItem $stage -Recurse -Include GLOBAL.BSA,GAME.MIF,RAMPAGE.EXE,*.FLC) { throw 'Original game files in package' }
 & "$stage/TerminatorRampageRE.exe" --help
 if ($LASTEXITCODE -ne 0) { throw 'Windows launch failed' }
 Compress-Archive -Path "$stage/*" -DestinationPath $zip

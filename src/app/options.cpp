@@ -1,9 +1,13 @@
 #include "app/options.h"
 #include "persistence/storage.h"
-#include <sstream>
+#include "assets/packed_data.h"
+#include "assets/flc.h"
+#include "cinema/gallery.h"
+#include "simulation/levels.h"
 #include <algorithm>
 #include <atomic>
-#include <cstdlib>
+#include <sstream>
+#include <set>
 #include <fstream>
 #include <iomanip>
 #include <memory>
@@ -20,7 +24,7 @@ int integer(const std::string& text, int low, int high) {
 }
 bool valid(const Settings& s) {
     return s.width >= 320 && s.width <= 7680 && s.height >= 200 && s.height <= 4320 && s.aspect >= 0 &&
-           s.aspect <= 3 && s.fov >= 45 && s.fov <= 120 && s.renderer >= 0 && s.renderer <= 2 &&
+           s.aspect <= 4 && s.fov >= 45 && s.fov <= 120 && s.renderer >= 0 && s.renderer <= 2 &&
            s.limit >= 0 && s.limit <= 500 && s.sensitivity > 0 && s.sensitivity <= 20 && s.music >= 0 &&
            s.music <= 10 && s.sfx >= 0 && s.sfx <= 10 && s.scale >= 75 && s.scale <= 150;
 }
@@ -63,11 +67,14 @@ Options::Options(int argc, char** argv, fs::path profile) {
             if (++i >= argc) throw std::runtime_error("Missing value: " + opt);
             return argv[i];
         };
-        if (opt == "--data-dir")
+        if (opt == "--data-dir") {
+            if (browse) throw std::runtime_error("Choose --data-dir or --browse");
+            explicitData = true;
             data = fs::u8path(arg());
-        else if (opt == "--browse")
+        } else if (opt == "--browse") {
+            if (explicitData) throw std::runtime_error("Choose --data-dir or --browse");
             browse = true;
-        else if (opt == "--level")
+        } else if (opt == "--level")
             level = integer(arg(), 1, 32);
         else if (opt == "--inspect-data")
             inspect = true;
@@ -79,8 +86,9 @@ Options::Options(int argc, char** argv, fs::path profile) {
             scenes = true;
         else if (opt == "--skip-intro")
             skip = true;
-        else if (opt == "--benchmark" || opt == "--benchmark-limited" || opt == "--benchmark-offscreen") {
+        else if (opt == "--benchmark" || opt == "--benchmark-action" || opt == "--benchmark-limited" || opt == "--benchmark-offscreen") {
             benchmark = true;
+            actionBench = opt == "--benchmark-action";
             offscreen = opt == "--benchmark-offscreen";
             limited = opt == "--benchmark-limited";
         } else if (opt == "--hidpi")
@@ -109,6 +117,8 @@ Options::Options(int argc, char** argv, fs::path profile) {
             settings.fullscreen = true;
         else if (opt == "--windowed")
             settings.fullscreen = false;
+        else if (opt == "--vsync")
+            settings.sync = true;
         else if (opt == "--no-vsync")
             settings.sync = false;
         else if (opt == "--original") {
@@ -126,6 +136,8 @@ Options::Options(int argc, char** argv, fs::path profile) {
                 settings.aspect = 2;
             else if (value == "21:9")
                 settings.aspect = 3;
+            else if (value == "32:9")
+                settings.aspect = 4;
             else
                 throw std::runtime_error("Invalid aspect");
         } else if (opt == "--renderer") {
@@ -144,33 +156,108 @@ Options::Options(int argc, char** argv, fs::path profile) {
             throw std::runtime_error("Unknown option: " + opt);
     }
 }
-void Options::locate() {
-    if (data.empty()) {
-        if (const auto* env = std::getenv("RAMPAGE_DIR"))
-            data = fs::u8path(env);
-        else if (const auto* desktop = SDL_GetUserFolder(SDL_FOLDER_DESKTOP))
-            data = fs::u8path(desktop) / "RAMPAGE";
-    }
-    if (browse || (!fs::is_directory(data) && !headless && !inspect && !assets && !levels)) {
-        if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
-        struct Selection {
-            std::atomic_bool done{false};
-            std::string result;
-        } pick;
-        SDL_ShowOpenFolderDialog(
-            [](void* context, const char* const* names, int) {
-                auto& out = *static_cast<Selection*>(context);
-                if (names && *names) out.result = *names;
-                out.done = true;
-            },
-            &pick, nullptr, nullptr, false);
-        while (!pick.done) {
-            SDL_PumpEvents();
-            SDL_Delay(16);
+namespace {
+std::string installationError(const fs::path& path) {
+    try {
+        if (path.empty() || !fs::is_directory(path)) return "Installation folder unavailable.";
+        std::set<std::string> files;
+        for (const auto& entry : fs::directory_iterator(path))
+            if (entry.is_regular_file() && entry.file_size())
+                files.insert(upper(entry.path().filename().u8string()));
+        std::string missing;
+        auto require = [&](const std::string& name) {
+            if (!files.count(name)) missing += (missing.empty() ? "" : ", ") + name;
+        };
+        for (auto name : {"GLOBAL.BSA", "GAME.MIF", "RAMPAGE.EXE"}) require(name);
+        for (int i = 0; i < Gallery::count; ++i) require(Gallery::file(i) + ".FLC");
+        if (!missing.empty()) return "Missing or empty files: " + missing;
+        Data assets(path);
+        if (assets.count() != 1119 || assets.get("GLOBAL.BSA").size() != 8796434)
+            return "Unsupported GLOBAL.BSA";
+        menuPointer(assets);
+        try {
+            loadLevels(assets);
+        } catch (const std::exception& e) {
+            return std::string("Invalid GAME.MIF or GLOBAL.BSA: ") + e.what();
         }
-        data = fs::u8path(pick.result);
+        for (int i = 0; i < Gallery::count; ++i) {
+            const auto name = Gallery::file(i) + ".FLC";
+            try {
+                Film film(assets.get(name));
+                if (!film.next()) return "Empty movie: " + name;
+            } catch (const std::exception& e) {
+                return name + ": " + e.what();
+            }
+        }
+        return {};
+    } catch (const std::exception& e) {
+        return e.what();
     }
-    if (!fs::is_directory(data)) throw std::runtime_error("Use --data-dir with the RAMPAGE folder");
+}
+
+fs::path chooseFolder(const std::string& message) {
+    if (!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "The Terminator: Rampage RE",
+                                  message.c_str(), nullptr))
+        throw std::runtime_error(SDL_GetError());
+    struct Selection {
+        std::atomic_bool done{false};
+        std::string result, error;
+    } pick;
+    SDL_ShowOpenFolderDialog(
+        [](void* context, const char* const* names, int) {
+            auto& out = *static_cast<Selection*>(context);
+            if (!names) out.error = SDL_GetError();
+            else if (*names) out.result = *names;
+            out.done = true;
+        },
+        &pick, nullptr, nullptr, false);
+    while (!pick.done) {
+        SDL_PumpEvents();
+        SDL_Delay(16);
+    }
+    if (!pick.error.empty()) throw std::runtime_error(pick.error);
+    return fs::u8path(pick.result);
+}
+}
+
+fs::path Options::besideApp(fs::path base) {
+    base = base.lexically_normal();
+    if (!base.has_filename()) base = base.parent_path();
+    // SDL normally returns Contents/Resources on macOS.
+    for (auto p = base; p != p.root_path(); p = p.parent_path())
+        if (p.extension() == ".app") return p.parent_path();
+    return base;
+}
+
+bool Options::locate(const Picker& picker, fs::path base) {
+    constexpr auto prompt = "The Terminator: Rampage RE requires the original game files to run. "
+                            "Please select the folder containing your original game installation.";
+    std::string error;
+    if (!explicitData && !browse) {
+        if (base.empty()) {
+            if (const char* path = SDL_GetBasePath()) base = fs::u8path(path);
+        }
+        const auto adjacent = besideApp(base);
+        error = installationError(adjacent);
+        if (error.empty()) data = adjacent;
+        else error = installationError(data);
+    } else if (!browse) {
+        error = installationError(data);
+    }
+    bool selected = false;
+    if (browse || !error.empty()) {
+        if (headless || inspect || assets || levels || scenes || benchmark)
+            throw std::runtime_error(error.empty() ? "Cannot browse in diagnostic mode" : error);
+        if (!picker && !SDL_InitSubSystem(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
+        std::string message = prompt;
+        do {
+            data = picker ? picker(message) : chooseFolder(message);
+            if (data.empty()) return false;
+            error = installationError(data);
+            message = error + "\n\nPlease select another folder.";
+        } while (!error.empty());
+        selected = true;
+    }
     data = fs::canonical(data);
     if (!capture.empty()) {
         auto parent = fs::weakly_canonical(fs::absolute(capture).parent_path());
@@ -178,6 +265,8 @@ void Options::locate() {
         if ((!relative.empty() && *relative.begin() != "..") || fs::exists(capture))
             throw std::runtime_error("Capture must be a new file outside the installation");
     }
+    if (selected) persist();
+    return true;
 }
 void Options::persist() const {
     if (headless || benchmark || scenes || frames || level || !film.empty() || !music.empty() ||

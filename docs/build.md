@@ -1,10 +1,10 @@
 # Compilación y ejecución
 
-## Beta pública 0.1.0-beta.1
+## Beta pública 0.1.0-beta.2
 
-Para jugar, descarga el [ZIP de tu plataforma](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.1) y extráelo. Necesitas tu instalación original de DOS. La [guía de inicio](README-es.md) explica cómo elegir la carpeta y configurar el juego.
+Para jugar, descarga el [ZIP de tu plataforma](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.2) y extráelo. Necesitas tu instalación original de DOS. La [guía de inicio](README-es.md) explica cómo elegir la carpeta y configurar el juego.
 
-Para desarrollar se usan Git, CMake 3.21 o posterior, C++17 y SDL3 3.4 con el paquete de CMake. En una compilación nueva CMake descarga [Vortex Engine b700d5f](https://github.com/xXNukem/Vortex-Engine/tree/b700d5f6057e9f6d44f306c624266913fc1e2141) y aplica [el parche de renderizado](../packaging/vortex.patch) dentro del árbol de compilación. Vortex descarga ymfm. La primera configuración requiere conexión para ambas dependencias. Los archivos descargados se verifican por SHA-256. La huella del manifiesto de fuentes de Vortex en esta versión es `b7c9f59476efb45435276b96a2dae692c9b0abeed09412ca39eecc5c86de6ef3`.
+Para desarrollar se usan Git, CMake 3.21 o posterior, C++17 y SDL3 3.4 con el paquete de CMake. En una compilación nueva CMake descarga [Vortex Engine b700d5f](https://github.com/xXNukem/Vortex-Engine/tree/b700d5f6057e9f6d44f306c624266913fc1e2141) y aplica [el parche de renderizado](../packaging/vortex.patch) dentro del árbol de compilación. Vortex descarga ymfm. La primera configuración requiere conexión para ambas dependencias. Los archivos descargados se verifican por SHA-256. La huella histórica del manifiesto en macOS es `b7c9f59476efb45435276b96a2dae692c9b0abeed09412ca39eecc5c86de6ef3`.
 
 El parche incluye el muestreo regional y las extensiones de paredes de TR-007 y TR-008. Se conserva la licencia MIT del motor. El motor y el port se compilan juntos para mantener las mismas cabeceras y bibliotecas. Para trabajar con una copia propia indica `-DFETCHCONTENT_SOURCE_DIR_VORTEX=/ruta/a/VortexEngine`. Esa copia debe tener ya las extensiones. CMake la utiliza sin modificarla. Las cachés de desarrollo antiguas pueden conservar esta opción. Para probar la descarga predeterminada usa un directorio de compilación nuevo.
 
@@ -19,7 +19,7 @@ Ejecuta los scripts desde la raíz en el sistema correspondiente. Ambos escriben
 
 ## Imagen de Vortex y datos privados
 
-CMake incorpora el PNG oficial de `docs/images/vortex-engine-logo.png` desde la copia de Vortex. Con un SDK instalado se busca por defecto en la copia hermana. Se puede indicar el PNG original mediante `-DTR_VORTEX_LOGO=/ruta/a/vortex-engine-logo.png`. SDL 3.4 lo lee en memoria. Los menús, tipografías, imágenes FLC, puntero y efectos del juego se leen durante la ejecución desde la instalación local. Se necesita la edición compatible de RAMPAGE.EXE para el puntero DOS. Si falta, queda el cursor del sistema.
+CMake incorpora el PNG oficial de `docs/images/vortex-engine-logo.png` desde la copia de Vortex. Con un SDK instalado se busca por defecto en la copia hermana. Se puede indicar el PNG original mediante `-DTR_VORTEX_LOGO=/ruta/a/vortex-engine-logo.png`. SDL 3.4 lo lee en memoria. Los menús, tipografías, imágenes FLC, puntero y efectos del juego se leen durante la ejecución desde la instalación local. Se necesita la edición compatible de RAMPAGE.EXE para el puntero DOS. Si falta, se solicita una instalación completa.
 
 Las sesiones con `--frames`, `--headless`, `--level`, reproducciones directas o mediciones omiten la escritura de preferencias. Para validar las nuevas pantallas véase [TR-UI-001](TR-UI-001.md).
 
@@ -42,7 +42,7 @@ app=build/release/TerminatorRampageRE.app/Contents/MacOS/TerminatorRampageRE
 "$app" --data-dir "$HOME/Desktop/RAMPAGE"
 ```
 
-Se admite abrir el paquete de aplicación en Finder. La compilación de desarrollo enlaza las bibliotecas locales. El ZIP de distribución incluye SDL3 estática. El orden de resolución es argumento, preferencia guardada, RAMPAGE_DIR, carpeta del escritorio. Si la carpeta falta se ofrece el selector en ejecución interactiva. Para forzar el selector usar `--browse`. La ruta de instalación y los ajustes se escriben al salir normalmente. La aplicación usa SDL_GetPrefPath con Vortex y TerminatorRampageRE. En macOS corresponde normalmente a `~/Library/Application Support/Vortex/TerminatorRampageRE/`.
+Se admite abrir el paquete de aplicación en Finder. La compilación de desarrollo enlaza las bibliotecas locales. El ZIP de distribución incluye SDL3 estática. El orden de resolución es argumento explícito o, en su ausencia, carpeta del EXE o del paquete .app y preferencia guardada. Si la carpeta falta se ofrece el selector en ejecución interactiva. Para forzar el selector usar `--browse`. La ruta de instalación y los ajustes se escriben al salir normalmente. La aplicación usa SDL_GetPrefPath con Vortex y TerminatorRampageRE. En macOS corresponde normalmente a `~/Library/Application Support/Vortex/TerminatorRampageRE/`.
 
 ## Windows x64 y Linux
 

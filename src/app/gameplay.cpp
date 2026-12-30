@@ -165,7 +165,14 @@ void Session::update(double dt) {
     for (std::uint64_t t = 0; t < count && active(); ++t) {
         const bool had = game->state.player.parts == allParts;
         auto cmd = controls.takeStep();
-        if (options.benchmark) cmd.turn = .025;
+        if (options.actionBench) {
+            const auto tick = game->state.ticks;
+            cmd = {};
+            cmd.forward = tick % 240 < 170 ? 1 : -1;
+            cmd.use = game->facingDoor() && tick % 15 == 0;
+            cmd.fire = !cmd.use && tick % 6 == 0;
+            cmd.turn = tick < 110 ? 0 : .025;
+        } else if (options.benchmark) cmd.turn = .025;
         const int floor = game->state.number;
         game->tick(cmd);
         ++steps;

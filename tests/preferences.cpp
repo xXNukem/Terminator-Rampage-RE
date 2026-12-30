@@ -22,14 +22,14 @@ struct Profile {
 void testPreferences() {
     Profile temp;
     Options write(0, nullptr, temp.home);
-    write.data = temp.home / "directory with spaces";
+    write.data = temp.home / fs::u8path(u8"Instalación con espacios 日本");
     auto& config = write.settings;
     if (!config.uniformMovement(false) || config.uniformMovement(true))
         throw std::runtime_error("Automatic movement profile");
     config.movement = Movement::uniform;
     config.width = 3440;
     config.height = 1440;
-    config.aspect = 3;
+    config.aspect = 4;
     config.fov = 98;
     config.fullscreen = true;
     config.sync = false;
@@ -45,7 +45,7 @@ void testPreferences() {
     write.persist();
     const Options read(0, nullptr, temp.home);
     const auto& s = read.settings;
-    if (read.data != write.data || s.width != 3440 || s.height != 1440 || s.aspect != 3 || s.fov != 98 ||
+    if (read.data != write.data || s.width != 3440 || s.height != 1440 || s.aspect != 4 || s.fov != 98 ||
         !s.fullscreen || s.sync || s.smooth || s.renderer != 1 || s.limit != 144 || s.sensitivity != 14 ||
         s.scale != 125 || s.music != 3 || s.sfx != 2 || !s.invert || s.keys != config.keys ||
         !s.uniformMovement(true))
@@ -79,6 +79,31 @@ namespace tr {
 // settings writes in a private profile and let a new session read them.
 void testSettingsMenu(const char* directory) {
     Profile profile;
+    {
+        Profile isolated;
+        Options launch(0, nullptr, isolated.home);
+        const auto root = fs::canonical(fs::u8path(directory));
+        if (Options::besideApp(root / "Game.app/Contents/Resources/") != root)
+            throw std::runtime_error("Bundle lookup");
+        int calls = 0;
+        auto choose = [&](const std::string& message) {
+            if (++calls == 1) {
+                if (message.find("requires the original") == std::string::npos) throw std::runtime_error("Prompt");
+                return isolated.home;
+            }
+            if (calls > 2 || message.find("RAMPAGE.EXE") == std::string::npos)
+                throw std::runtime_error("Incomplete folder");
+            return root;
+        };
+        if (!launch.locate(choose, isolated.home) || calls != 2) throw std::runtime_error("Retry");
+        Options saved(0, nullptr, isolated.home);
+        if (!saved.locate(choose, isolated.home) || saved.data != root) throw std::runtime_error("Saved path");
+        saved.data = isolated.home;
+        if (!saved.locate(choose, root) || saved.data != root) throw std::runtime_error("Adjacent path");
+        saved.explicitData = true;
+        saved.data = isolated.home;
+        if (saved.locate([](const auto&) { return fs::path{}; }, root)) throw std::runtime_error("Cancel");
+    }
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     for (bool defaults : {false, true}) {
@@ -118,6 +143,7 @@ void testSettingsMenu(const char* directory) {
                     change();               // Aspect
                     key(SDL_SCANCODE_DOWN); // VSync
                     change();               // Frame limit
+                    change(); // Field of view
                     key(SDL_SCANCODE_TAB);
                     key(SDL_SCANCODE_DOWN);
                     change(); // Music
@@ -132,7 +158,6 @@ void testSettingsMenu(const char* directory) {
                     key(SDL_SCANCODE_Z);
                     key(SDL_SCANCODE_ESCAPE);
                     key(SDL_SCANCODE_TAB);
-                    change(); // Field of view
                     change(); // Interpolation
                     change(); // HUD
                     change(); // Movement
@@ -147,7 +172,7 @@ void testSettingsMenu(const char* directory) {
         const Options restored(0, nullptr, profile.home);
         const auto& s = restored.settings;
         if (!defaults &&
-            (s.fov != 92 || s.renderer != 1 || s.aspect != 2 || s.width != 1440 || s.height != 900 ||
+            (s.fov != 95 || s.renderer != 1 || s.aspect != 2 || s.width != 1440 || s.height != 900 ||
              s.sensitivity != 6 || s.limit != 150 || s.smooth || !s.invert || s.music != 8 || s.sfx != 10 ||
              s.scale != 125 || s.keys[0] != SDL_SCANCODE_Z || s.uniformMovement(false)))
             throw std::runtime_error("Menu settings did not survive restart");
@@ -190,10 +215,11 @@ void testSettingsMenu(const char* directory) {
                 break;
             case 5:
                 click(90, 83);
-                click(270, 51);
-                break; // Decrease sensitivity, gameplay
+                click(35, 51);
+                break; // Decrease sensitivity, graphics
             case 6:
-                click(173, 83);
+                click(173, 163);
+                click(270, 51);
                 click(173, 160);
                 click(272, 188);
                 break;
@@ -207,7 +233,7 @@ void testSettingsMenu(const char* directory) {
         const Options read(0, nullptr, profile.home);
         const auto& s = read.settings;
         const int steps = wide ? 2 : 1;
-        if (s.music != 4 || s.sfx != 8 || s.sensitivity != 5 - steps || s.fov != 90 + 2 * steps ||
+        if (s.music != 4 || s.sfx != 8 || s.sensitivity != 5 - steps || s.fov != 90 + 5 * steps ||
             s.movement != (wide ? Movement::uniform : Movement::dos))
             throw std::runtime_error("Mouse scaling or persistence at " + std::to_string(s.width));
     }

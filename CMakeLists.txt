@@ -65,14 +65,28 @@ endif()
 set(TR_VORTEX_LOGO "${logo_root}/docs/images/vortex-engine-logo.png"
     CACHE FILEPATH "Official Vortex Engine logo")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TR_VORTEX_LOGO}")
+set(tr_icon "${PROJECT_SOURCE_DIR}/packaging/icons/Rampage128.png")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${tr_icon}")
+file(READ "${tr_icon}" TR_ICON_HEX HEX)
 file(READ "${TR_VORTEX_LOGO}" TR_LOGO_HEX HEX)
-string(REGEX REPLACE "(..)" "0x\\1," TR_LOGO_BYTES "${TR_LOGO_HEX}")
-# Break long lines for MSVC.
-string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)" "\\1\n" TR_LOGO_BYTES "${TR_LOGO_BYTES}")
+foreach(asset IN ITEMS ICON LOGO)
+    string(REGEX REPLACE "(..)" "0x\\1," TR_${asset}_BYTES "${TR_${asset}_HEX}")
+    # Break long lines for MSVC.
+    string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)" "\\1\n" TR_${asset}_BYTES "${TR_${asset}_BYTES}")
+endforeach()
 configure_file(src/cinema/vortex_logo.h.in generated/vortex_logo.h @ONLY)
 target_include_directories(rampage PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 add_executable(TerminatorRampageRE MACOSX_BUNDLE src/main.cpp)
 target_link_libraries(TerminatorRampageRE PRIVATE rampage)
+if(WIN32)
+    enable_language(RC)
+    target_sources(TerminatorRampageRE PRIVATE packaging/icon.rc)
+    target_include_directories(TerminatorRampageRE PRIVATE packaging)
+elseif(APPLE)
+    target_sources(TerminatorRampageRE PRIVATE packaging/icons/Rampage.icns)
+    set_source_files_properties(packaging/icons/Rampage.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(TerminatorRampageRE PROPERTIES MACOSX_BUNDLE_ICON_FILE Rampage.icns)
+endif()
 set_target_properties(TerminatorRampageRE PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"

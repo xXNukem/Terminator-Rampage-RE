@@ -55,11 +55,13 @@ Pulsar **O** en el menú principal o en SETUP. También se puede elegir **SETUP 
 
 | Página | Ajustes |
 |---|---|
-| G · GRAPHICS | Resolución, pantalla completa, renderizador, aspecto, VSync y límite de FPS |
+| G · GRAPHICS | Resolución, pantalla completa, renderizador, aspecto, VSync, límite de FPS y campo de visión (FOV) |
 | S · SOUND | Activación y diez niveles de volumen para música y efectos por separado |
 | C · CONTROLS | Velocidad del ratón, inversión del giro y acceso al teclado |
 | KEYBOARD | Avance, retroceso, desplazamientos laterales, uso, carrera y mapa |
-| P · GAMEPLAY | Campo de visión, interpolación, escala del HUD y movimiento |
+| P · GAMEPLAY | Interpolación, escala del HUD y movimiento |
+
+**GRAPHICS → FOV** ajusta el ángulo horizontal de referencia 4:3 de 60 a 120 grados en pasos de 5. El original es 90. Auto amplía los lados en pantallas panorámicas. Desactiva VSync para usar el límite de FPS.
 
 **GAMEPLAY → MOVEMENT** se aplica tanto a WASD como a las flechas, Alt y el avance con el botón derecho. Se puede cambiar durante una partida.
 

@@ -90,6 +90,21 @@ void testBranding(const Data& data) {
             check(frame == read(gpu), "CPU/Metal settings mismatch");
         }
     }
+    a.key(SDL_SCANCODE_G, SDL_KMOD_NONE, settings, warning);
+    for (int i = 0; i < 6; ++i) a.key(SDL_SCANCODE_DOWN, SDL_KMOD_NONE, settings, warning);
+    const auto command = a.key(SDL_SCANCODE_RIGHT, SDL_KMOD_NONE, settings, warning);
+    check(command.field == ui::SettingsMenu::fov, "Graphics FOV row");
+    for (int fov : {90, 120}) {
+        settings.fov = fov;
+        a.draw(cpu.renderer(), settings, warning);
+        if (const auto* folder = SDL_getenv("TR_MENU_PREVIEW")) {
+            const auto path = std::filesystem::u8path(folder) / ("fov-" + std::to_string(fov) + ".png");
+            const auto frame = video::readFrame(cpu.renderer());
+            check(frame && !std::filesystem::exists(path) && SDL_SavePNG(frame.get(), path.u8string().c_str()),
+                  "Cannot save menu preview");
+        }
+        read(cpu);
+    }
     std::cout << "120 credit frames, 14 cues and 10 menu states. Metal comparison " << compare << "\n";
 }
 }

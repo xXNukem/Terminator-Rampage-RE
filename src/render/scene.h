@@ -13,6 +13,7 @@ public:
     SDL_Texture* draw(const Game&, Pose, int width, int height, int fov, vortex::presentation::Backend);
     bool device() const;
     unsigned threads() const;
+    void reportResidency() const;
 
 private:
     struct View;

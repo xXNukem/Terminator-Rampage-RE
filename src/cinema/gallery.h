@@ -17,6 +17,7 @@ public:
     bool advance(Audio&);
     void step(int direction, Audio&);
     Sequence sequence() const;
+    static std::string file(int index);
     std::string filename() const;
     int selection() const { return selected; }
 

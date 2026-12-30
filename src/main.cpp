@@ -50,14 +50,14 @@ int run(Options& o) {
     if (o.help) {
         std::cout
             << "TerminatorRampageRE [--data-dir DIR | --browse] [--level 1..32] [--skip-intro]\n"
-               "--renderer auto|cpu|gpu --width W --height H --aspect auto|4:3|16:9|21:9 --fov N --original\n"
-               "--windowed --fullscreen --hidpi --no-vsync --fps N --benchmark --benchmark-offscreen --benchmark-limited --frames "
+               "--renderer auto|cpu|gpu --width W --height H --aspect auto|4:3|16:9|21:9|32:9 --fov N --original\n"
+               "--windowed --fullscreen --hidpi --vsync --no-vsync --fps N --benchmark --benchmark-action --benchmark-offscreen --benchmark-limited --frames "
                "N --capture NEW.png\n"
                "--inspect-data --validate-assets --validate-levels --validate-scenes --headless --play-flc "
                "NAME --play-music NAME --play-voc NAME\n";
         return 0;
     }
-    o.locate();
+    if (!o.locate()) return 0;
     if (!o.voice.empty()) {
         const Data data(o.data);
         if (o.headless) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");

@@ -176,7 +176,10 @@ bool Gallery::advance(Audio& audio) {
 Sequence Gallery::sequence() const {
     return playback == Action::group ? groups[section(current)].sequence : Sequence::single;
 }
+std::string Gallery::file(int index) {
+    return clips[index].file;
+}
 std::string Gallery::filename() const {
-    return clips[current].file;
+    return file(current);
 }
 }

@@ -2,13 +2,13 @@
 
 The Terminator: Rampage RE es una reimplementación nativa y no oficial del juego DOS de 1993 para Vortex Engine, en C++17 y SDL3. La campaña automática recorre las 32 plantas en Easy, Normal y Hard y termina tras restaurar partidas. Desde el menú principal se pueden ver las 27 películas originales en **EXTRAS → CINEMATICS**. Seis se conservan en Additional Footage sin adjudicarles una escena de campaña. El [informe de TR-008](TR-008.md) recoge los contrastes con DOS y los límites de la validación. Se conservan los informes de [TR-001](TR-001.md), [TR-002](TR-002.md) y [TR-003](TR-003.md).
 
-Se necesita una instalación original del usuario, con GLOBAL.BSA, GAME.MIF y las películas FLC. El programa lee estos archivos sin modificarlos. Los archivos propietarios, los volcados de memoria y las capturas quedan fuera del repositorio. Para la iluminación original se lee también RAMPAGE.EXE como archivo de datos, sin ejecutarlo. La edición verificada ocupa 69 044 bytes. Si falta, se avisa y se mantienen los colores sin traducción. Se rechazan ejecutables de firma distinta. Este proyecto es independiente de Bethesda Softworks y de los titulares de The Terminator.
+Se necesita una instalación original del usuario, con GLOBAL.BSA, GAME.MIF y las películas FLC. El programa lee estos archivos sin modificarlos. Los archivos propietarios, los volcados de memoria y las capturas quedan fuera del repositorio. Para la iluminación original se lee también RAMPAGE.EXE como archivo de datos, sin ejecutarlo. La edición verificada ocupa 69 044 bytes. Si falta, hay que elegir una instalación completa. Se rechazan ejecutables de firma distinta. Este proyecto es independiente de Bethesda Softworks y de los titulares de The Terminator.
 
 ## Instalar la beta
 
-[Descargar la versión 0.1.0-beta.1](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.1) · [Apoyar a xXNukem en Ko-fi](https://ko-fi.com/xxnukem)
+[Descargar la versión 0.1.0-beta.2](https://github.com/xXNukem/Terminator-Rampage-RE/releases/tag/v0.1.0-beta.2) · [Apoyar a xXNukem en Ko-fi](https://ko-fi.com/xxnukem)
 
-Extrae el ZIP completo. En macOS 13 o posterior, abre `TerminatorRampageRE.app`. La aplicación universal incluye Apple Silicon e Intel, tiene firma ad hoc y carece de notarización. En Windows x64, abre `TerminatorRampageRE.exe` y mantén `SDL3.dll` junto al ejecutable. Si los datos están en la carpeta RAMPAGE del escritorio, el port los detecta al arrancar. Si no encuentra la carpeta, te pedirá que la elijas. Para cambiarla utiliza `--browse`.
+Extrae el ZIP completo. En macOS 13 o posterior, abre `TerminatorRampageRE.app`. La aplicación universal incluye Apple Silicon e Intel, tiene firma ad hoc y carece de notarización. En Windows x64, abre `TerminatorRampageRE.exe` y mantén `SDL3.dll` junto al ejecutable. Coloca los originales junto al EXE o al paquete .app. Si faltan, se comprueba la carpeta guardada y después se ofrece el selector. Para cambiarla utiliza `--browse`.
 
 ## Compilar en macOS
 
@@ -20,7 +20,7 @@ cmake --build build/release --parallel 8
 build/release/TerminatorRampageRE.app/Contents/MacOS/TerminatorRampageRE --data-dir "$HOME/Desktop/RAMPAGE"
 ```
 
-También se puede abrir TerminatorRampageRE.app en Finder. El juego busca la carpeta RAMPAGE del escritorio por defecto. Con `--browse` se elige otra. Una tecla o un clic omite la presentación actual. Los créditos de xXNukem y Vortex preceden al arranque DOS. Con `--skip-intro` se entra en el menú. Pulsar O o elegir SETUP → OPTIONS para configurar el port. Aceptar o editar el indicativo cuando aparezca. Elegir la dificultad con izquierda o derecha en el menú, pulsar Intro y, tras la misión, avanzar con W hacia la puerta y usar E. El mapa se abre con Tab y las piezas del V-TEC con V. Esc permite guardar. Hay ocho ranuras nativas.
+También se puede abrir TerminatorRampageRE.app en Finder. La opción --data-dir tiene prioridad. Con `--browse` se elige otra. Una tecla o un clic omite la presentación actual. Los créditos de xXNukem y Vortex preceden al arranque DOS. Con `--skip-intro` se entra en el menú. Pulsar O o elegir SETUP → OPTIONS para configurar el port. Aceptar o editar el indicativo cuando aparezca. Elegir la dificultad con izquierda o derecha en el menú, pulsar Intro y, tras la misión, avanzar con W hacia la puerta y usar E. El mapa se abre con Tab y las piezas del V-TEC con V. Esc permite guardar. Hay ocho ranuras nativas.
 
 En **OPTIONS → GAMEPLAY → MOVEMENT**, AUTO iguala la velocidad de todas las direcciones durante el juego normal. Con `--original` usa las velocidades de DOS. También se puede elegir DOS o UNIFORM independientemente de la resolución. Véanse las [mediciones de movimiento y la prueba de puertas](fidelity/movement.md).
 

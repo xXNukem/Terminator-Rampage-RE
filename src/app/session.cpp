@@ -1,5 +1,6 @@
 #include "app/session.h"
 #include "app/benchmark.h"
+#include "vortex_logo.h"
 #ifdef TR_GPU
 #include <vortex/gpu/presenter.h>
 #endif
@@ -32,6 +33,10 @@ void open(video::Display& display, const Options& options) {
 #else
     check(display.open(window));
 #endif
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> icon(
+        SDL_LoadPNG_IO(SDL_IOFromConstMem(iconPng, sizeof iconPng), true), SDL_DestroySurface);
+    if (!icon || !SDL_SetWindowIcon(display.window(), icon.get()))
+        std::cerr << "Window icon: " << SDL_GetError() << '\n';
     if (s.fullscreen) check(SDL_SetWindowFullscreen(display.window(), true));
     if (options.highDpi)
         std::cout << "SDL pixel density " << SDL_GetWindowPixelDensity(display.window()) << "\n";
@@ -80,11 +85,17 @@ void Session::run(const FrameObserver& observer) {
     int count = 0;
     BenchmarkTarget target(renderer(), options.offscreen, cfg.width, cfg.height);
     BenchmarkStats stats;
-    if (bench) stats.timings.reserve(limit);
+    // SDL can fall back to an unsynchronised presenter. Use the actual mode.
+    auto frameLimit = [&] {
+        int sync = 0;
+        SDL_GetRenderVSync(renderer(), &sync);
+        return (bench && !options.limited) || options.headless || sync ? 0 : cfg.limit;
+    };
     if (bench) {
+        stats.timings.reserve(limit);
         int vsync = 0;
         SDL_GetRenderVSync(renderer(), &vsync);
-        std::cout << "Frame cap " << (options.limited && !options.headless ? cfg.limit : 0) << " VSync "
+        std::cout << "Frame cap " << frameLimit() << " VSync "
                   << vsync << "\n";
         for (int i = 0; i < 15; ++i) {
             draw();
@@ -94,11 +105,23 @@ void Session::run(const FrameObserver& observer) {
                   << "x" << screen.h << "\n";
         previous = startTime = SDL_GetTicksNS();
     }
+    int floorLoads = 0, shots = 0, movingDoors = 0;
     while (!quit) {
         const auto begin = SDL_GetTicksNS();
         poll();
         if (quit) break;
+        // Exercise real input commands and include floor binding in the tail.
+        if (options.actionBench && (!game || movie || page || game->state.ticks >= 540)) {
+            movie.reset();
+            start(game ? game->state.number % 32 + 1 : 1, true);
+            ++floorLoads;
+        }
         update(options.headless ? 1. / 60. : std::min(.2, double(begin - previous) / 1e9));
+        if (options.actionBench && game) {
+            shots += game->state.player.flash > 0;
+            for (const auto& door : game->floor().doors)
+                movingDoors += door.motion.travel() && !door.motion.open();
+        }
         previous = begin;
         if (quit) break;
         const auto renderStart = bench ? SDL_GetTicksNS() : 0;
@@ -110,8 +133,8 @@ void Session::run(const FrameObserver& observer) {
             capture(renderer(), options.capture);
         check(target.finish());
         const auto presentEnd = bench ? SDL_GetTicksNS() : 0;
-        if ((!bench || options.limited) && !options.headless && cfg.limit) {
-            const auto budget = 1000000000ull / unsigned(cfg.limit);
+        if (const int cap = frameLimit()) {
+            const auto budget = 1000000000ull / unsigned(cap);
             const auto used = SDL_GetTicksNS() - begin;
             if (budget > used) SDL_DelayPrecise(budget - used);
         }
@@ -119,6 +142,10 @@ void Session::run(const FrameObserver& observer) {
         if (limit && count >= limit) break;
     }
     const double seconds = double(SDL_GetTicksNS() - startTime) / 1e9;
+    if (options.actionBench)
+        std::cout << "Floor loads " << floorLoads << " muzzle flash frames " << shots
+                  << " moving door frames " << movingDoors << "\n";
+    if (bench) scene.reportResidency();
     if (bench) stats.report(seconds, scene.device(), worldW, worldH, cfg.fov, steps, simNs);
     std::cout << "Art cache: " << art.loaded() << " resources\n";
     options.persist();

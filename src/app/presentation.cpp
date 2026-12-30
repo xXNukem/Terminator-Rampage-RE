@@ -15,6 +15,7 @@ void Session::draw() {
         const double aspect = cfg.aspect == 0   ? 4. / 3
                               : cfg.aspect == 2 ? 16. / 9
                               : cfg.aspect == 3 ? 21. / 9
+                              : cfg.aspect == 4 ? 32. / 9
                                                 : std::max(4. / 3, double(target.w) / target.h);
         const auto dst = screen.fit(aspect);
         const auto source = target.fit(aspect);
@@ -26,7 +27,7 @@ void Session::draw() {
         }
         worldW = options.original ? 320 : source.w;
         worldH = options.original ? 200 : source.h;
-        auto* world = scene.draw(*game, game->camera(cfg.smooth && !options.benchmark ? phase : 1.), worldW,
+        auto* world = scene.draw(*game, game->camera(cfg.smooth && (!options.benchmark || options.actionBench) ? phase : 1.), worldW,
                                  worldH, cfg.fov, video::Backend(cfg.renderer));
         if (!world || world->w != worldW || world->h != worldH)
             throw std::runtime_error("Unexpected world texture size");
