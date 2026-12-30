@@ -1,0 +1,4 @@
+#pragma once
+namespace tr {
+inline constexpr unsigned char vortexPng[] = {@TR_LOGO_BYTES@};
+}

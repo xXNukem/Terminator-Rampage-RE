@@ -1,0 +1,32 @@
+# TR-005 · Reloj, cola aleatoria y restauración
+
+## Punto de partida y prueba independiente
+
+1993 era una elección reproducible del port. El año de publicación no fija la secuencia del ejecutable. En la copia comercial la llamada de arranque de 48A3h pide 1.024 bytes a 7D24h tras INTRO. AA8Ah lee el contador BIOS de 32 bits desde medianoche y fuerza el bit bajo a uno. La sonda [clock_probe.py](../../tools/tr005/clock_probe.py) registró 1.200 pulsos con DOSBox-X. En el pulso 258 aparece la cola inicializada, el contador BIOS vale 1.541.749 y el residuo tras generar la primera página es 4872EE75h. En el 499, 58CDh → 216Dh ya ha consumido una palabra. La recogida de FAMMO1 lleva la munición de 643 a 667 en la segunda extracción. En los pasos 1 → 2 → 1 → 2 de los pulsos 843, 948 y 1038 siguen el cursor de cuatro bytes y 510 palabras disponibles. El archivo local es `research/tr005/clock/bios.csv`.
+
+La [inicialización de la aplicación](../../src/app.cpp) convierte la hora civil local de SDL al contador con el reloj nominal de 1.193.182 Hz dividido por 65.536, y usa el tiempo de entrada al menú. Al omitir la introducción se toma al empezar la partida. Se conserva el origen de esa sesión para nuevas partidas. Se descarta la primera palabra de menú. Es una reconstrucción de la fuente temporal, con el margen de un arranque de emulador y la fase del reloj del anfitrión. La construcción directa de Game, los diagnósticos, `--level` y las campañas automatizadas mantienen 1993 y cursor cero para controles reproducibles. También se usa 1993 si el reloj local falla. Ningún ajuste de selección depende de la hora o la escena.
+
+## Aritmética
+
+[La sonda de código original](../../tools/tr005/random_trace.py) ejecuta 7D24h y 7C10h en modo 16 bits, con la región de cola reservada en el laboratorio. Recorre 131.072 palabras por cada uno de cuatro contadores, 524.288 en conjunto. Las [muestras](random5.csv) incluyen las dos fronteras de media página, las renovaciones 512, 1.024 y posteriores hasta 131.072, palabra previa, AX, cursor, cantidad disponible, residuo interno y firma acumulada. En CTest, [replay](../../tests/replay.cpp) recorre además una implementación secuencial de la cola y comprueba cada valor con el acceso directo del juego y las cuatro firmas de ejecución.
+
+| Entrada BIOS | Origen impar | Palabras | Firma FNV por palabra |
+|---:|---:|---:|---|
+| 1993 | 1993 | 131.072 | 6632C5EF |
+| 1.541.748 | 1.541.749 | 131.072 | 26C14D2C |
+| 0 | 1 | 131.072 | 2D8424F4 |
+| 1.573.039 | 1.573.039 | 131.072 | 9D3FC0ED |
+
+7B78h obtiene la parte alta del producto por 006D002Dh truncado a 32 bits. Sea W(n) la palabra alta tras n productos. Las primeras 511 lecturas dan W(1)…W(511). En la lectura 512 se llena de nuevo la mitad inferior y se devuelve W(768). La siguiente página da W(513)…W(768), después W(257)…W(511) intactas y finalmente W(1024). El proceso se repite avanzando 256 productos cada 512 lecturas. El cursor DS 4F88h cuenta bytes y 4F8Ch cuenta palabras restantes. DS 4F90h contiene el residuo de generación, que puede ir centenares de productos por delante del valor entregado. [random.h](../../src/simulation/random.h) usa el origen y cursor para reconstruir ambos sin escribir la tabla completa.
+
+En la aritmética módulo 2³² la potencia 2²⁹ del multiplicador vale 80000001h y la potencia 2³⁰ vale 1. Para origen impar la órbita interna tiene longitud 2³⁰. La fase de la cola después del primer llenado se reproduce al avanzar 2³¹ entregas. CTest prueba el salto final al cursor 512 y el valor siguiente. No se han ejecutado dos mil millones de llamadas en DOS. El sufijo fijo de 255 palabras sí se verifica tras cada una de las 256 renovaciones por origen.
+
+## Consumo y persistencia
+
+[consumption.py](../../tools/tr005/consumption.py) instrumenta copias privadas de los tres consumidores, enlaza el mismo conductor y comprueba por ordinal los eventos de los tres recorridos. La [tabla por visita](consumption5.csv) incluye la vuelta a 14 y 15. Cada dificultad consume 11.483 palabras durante 216.331 ticks, con 6.765 llamadas desde enemigos, 3.497 desde combate y 1.221 desde inventario. Hay 22 renovaciones. Se comprueba por separado la igualdad de las 117 repeticiones de las ramas de continuación por campaña. Queda en `research/tr005/draws.csv` el orden, planta, tick, origen, línea, divisor y resultado. Los totales son del port. Las lecturas DOS sincronizadas se contrastan en [IA](ai5.md) e [impactos](hits5.md), sin atribuir al original una traza completa de 32 plantas que no se ha capturado.
+
+El orden incluye las tiradas de daño y zona, selección de reflejo de chispas aun al fallar, variantes de arma y de rotura, activación y decisión de cada enemigo y botín. El inventario de saltos y llamadas directas de la imagen queda en `research/tr005/random.log`. 2936h tiene una ruta opcional de música condicionada por 36D0h que no se activó en las muestras de combate de referencia. Los consumidores nativos de vídeo, interpolación y audio no solicitan números de la cola. A 30, 60, 120 FPS y sin límite el mismo guion de 114 ticks en la planta 13 alcanza el cursor 17 en CPU y en Metal. Los fotogramas varían, pero los bytes serializados coinciden con la ejecución sin presentar en los ticks 29, 66 y 114, incluyendo las dos restauraciones. El conductor comprueba además tres continuaciones de 600 ticks en cada campaña.
+
+En `research/tr005/hud/load/state.csv` y `hud/rng/state.csv`, el guardado DOS deja 643 balas, X 2097, cursor 2 y 511 palabras. Tras disparar y moverse se leen 642, X 2342, cursor 6 y 509 palabras. La carga recupera munición y posición y conserva 6 y 509. Esta diferencia histórica se conserva documentada. En las ranuras nativas prevalece el requisito de continuación determinista.
+
+[save.cpp](../../src/save.cpp) sigue leyendo TRSV1, TRSV2 y ambas variantes TRSV3, residuo impar antiguo o cursor par codificado por TR-004. Se comprobó también una ranura creada con la compilación congelada tras 511 lecturas. Para estados representables se mantiene la escritura TRSV3. TRSV4 guarda el origen, cursor completo, residuo de lectura, ancla de selección de luces, efectos de impacto activos, cuadrícula de persecución y datos de percepción, banco y rumbo pendientes. Los binarios antiguos no leen las ranuras de versión 4. La restauración reconstruye los datos derivados de escena, conserva el estado de la partida y descarta notificaciones y audio transitorios. No hay conversión de SAV comerciales.

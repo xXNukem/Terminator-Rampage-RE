@@ -1,0 +1,23 @@
+The Terminator: Rampage RE
+Copyright 2026 Carlos de la Barrera Pérez (xXNukem)
+https://github.com/xXNukem/Terminator-Rampage-RE
+
+Original port code and documentation are available under the Apache
+License, Version 2.0. This independent project is unofficial. The original
+game, its data, trademarks and the promotional banner are outside the
+software license. All rights in the original game remain with their owners.
+
+Third-party components retain their own licenses, included in the licenses
+folder of each distribution and in packaging/licenses in the source tree.
+
+Vortex Engine (MIT), Carlos de la Barrera Pérez
+https://github.com/xXNukem/Vortex-Engine
+Based on b700d5f6057e9f6d44f306c624266913fc1e2141 with the regional
+sampling, wall, lighting and renderer changes in packaging/vortex.patch.
+The Vortex logo identifies the engine and belongs to its owner.
+
+SDL 3.4.22 (zlib), Sam Lantinga and contributors
+https://github.com/libsdl-org/SDL
+
+ymfm (BSD-3-Clause), Aaron Giles
+https://github.com/aaronsgiles/ymfm

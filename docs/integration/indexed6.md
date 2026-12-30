@@ -1,0 +1,75 @@
+# TR-006 · Auditoría de la escena de Rampage
+
+**Dictamen COMPLIANT en el alcance revisado.** Autorrevisión conforme a VORTEX-ARCH-001, el reparto de responsabilidades de la guía local, contratos públicos y revisiones de integración. El dictamen cubre las rutas ejecutadas del consumidor. La [fidelidad visual](../TR-006.md) sigue teniendo límites medibles.
+
+## Copia y línea base
+
+[CMake](../../CMakeLists.txt) usa `tr_vortex` con `TR_INSTALLED_VORTEX=OFF`. `FETCHCONTENT_SOURCE_DIR_VORTEX` y los archivos de compilación de Release y del control apuntan al directorio hermano `VortexEngine`, en `84cf04622d9da3f0f34c270cfcd33273c702d9b2`. La revisión de TR-003, `8187cc4`, precede a `a84b1a3` (luz RGB y radiancia dinámica) y `84cf046` (iluminación espacial y sombras enmascaradas). TR-005 ya utilizaba esta última. El checkout con guion `Vortex-Engine` no participa. Los binarios de control y producto usan el mismo motor y los mismos datos.
+
+Se revisaron las instrucciones de Vortex, `docs/architecture-contract.md`, `architecture.md`, las revisiones ARCH-020 a ARCH-023, el contrato de C++17 y las guías de renderizado, regiones, alturas variables, mecanismos, materiales GPU, iluminación y perfiles. La identificación actual del productor en CMake declara api 2 y abi 5. Las referencias a cabeceras a continuación parten de `include/vortex` y las de implementaciones de `src/vortex` en esa copia. El juego incluye solamente interfaces públicas.
+
+## Ruta completa
+
+1. [Data](../../src/data.cpp) indexa archivos y la tabla de directorio de GLOBAL.BSA. [Art](../../src/art.cpp) decodifica IMG, SET, CFA y DFA a un plano de bytes por fotograma. Deshace la compresión y el diccionario local de CFA. `BITENG.COL` se empaqueta con `palette::generate`, los seis bits altos y `nearestSixBits`. La conversión de paleta conserva sus 256 posiciones. No elimina los índices de las imágenes.
+2. [loadLevels](../../src/levels.cpp) interpreta GAME.MIF e INF, sus ranuras de imagen, identificadores, alturas y entidades. [Game::rebuild](../../src/simulation/geometry.cpp) expone caras y barreras. Los mecanismos y las poses mantienen las responsabilidades anteriores. [lighting::sources](../../src/simulation/lighting.h) toma las fuentes fijas MAP1 con el byte S y radio específico del título. Las luces de disparo, detonación y daño vienen del estado del juego.
+3. En TR-005, `Scene::View::bind` pedía `TextureBank::replaceIndexed` y `sprites::Bank::appendIndexed` con una sola paleta. Quedaban las máscaras y las imágenes de Art, pero las texturas de muestreo ya eran RGB. El ejecutable DOS se había estudiado fuera del juego. En ejecución no se leía su tabla de índices. `lighting::Field` aproximaba las filas con 13 ganancias, construía una retícula de paso 32 y publicaba un `IndexedLightField`. La palabra *indexed* designa aquí la retícula de intensidades. El contrato de `View::lightField` multiplica canales. Dos colores que comparten una ganancia pueden necesitar traducciones diferentes.
+4. En TR-006, [shadeTable](../../src/simulation/shade_table.cpp) recupera los bytes originales de la instalación. [tr::SceneMaterials](../../src/scene_materials.h) conserva las filas y los selectores que Vortex toma prestados. `IndexedLighting::withCells` consulta coordenadas enteras DOS para sprites. Las caras y regiones pasan sus selectores a `resolve`. La profundidad del selector ocupa una columna porque estas reglas utilizan posiciones del mundo y extremos. No se infiere brillo del tamaño en pantalla. `IndexedShade::handle(0)` da la variante con el desplazamiento de identidad que espera `IndexedLighting::material`. `IndexedMaterial::rgba` resuelve el índice antes de separar los canales para los bancos.
+5. [Scene::View](../../src/scene.cpp) publica una vez por planta las variantes de superficie. Cada receptor recupera su material de origen, incluso tras el cambio de ID local. `WallCatalog::sample` conserva U y el tramo de puerta. `RegionLayer` conserva la asociación suelo/techo, `MovingSurfaces` produce las caras y tapas de volumen. Las imágenes de actores se registran al primer uso de la pareja de fotograma y fila. La transparencia sigue examinando el índice fuente. La cara A0 y su máscara se invierten juntas una sola vez. No hay conversión de paleta por cuadro, sí expansión inicial y alta de nuevas variantes de actor.
+6. La CPU usa `RenderWorkers::renderWithRegions`. Metal usa `gpu::SceneMaterials::renderWithRegions` con el mismo `SceneStyle`, los materiales prestados y `gpu::SceneRenderer`. `renderCatalogWithRegions` volvería a enlazar el catálogo y sustituiría el selector de pared. `invalidate` precede a retirar las texturas del nivel. `presentation::submit` y el presentador SDL manejan la textura y recuperación de dispositivo. El HUD y las películas conservan su circuito propio. No se lee el destino para decidir el color o un impacto.
+
+## Matriz de capacidades
+
+| Capacidad | Existe en Vortex | Uso en Rampage TR-005 → TR-006 | Compatibilidad | Corrección o decisión |
+|---|---|---|---|---|
+| Paleta VGA, `indexed_palette.h` | Sí | Sí → sí | Completa para BITENG | Conservar expansión verificada contra los DAC |
+| `IndexTranslation`, `IndexedLighting`, `IndexedShade` | Sí | Sin uso en escena → producción | 256 entradas, identidad y tablas residentes | Reservar filas activas para las superficies y usar el selector espacial en actores |
+| `IndexedMaterial` y clave | Sí | Interfaz → también escena | El color no define la cobertura | `rgba` traduce. Se conserva el plano de origen |
+| `IndexedLightField`, `indexed_light_grid.h` | Sí | Ganancias → retirado de la escena | El campo de `View` solo atenúa | Retirar retícula y ganancias, conservar reglas de Bethesda |
+| `TextureBank`, `WallCatalog`, `SceneStyle::wallMaterial` | Sí | Un banco → familias residentes | Un material y U por impacto | Compartir resolución entre CPU y Metal |
+| `planes::RegionSet` y `RegionLayer` | Sí | Parejas fijas → pares elegidos por región | Una superficie por plano de la región | Seleccionar en su centro, límite de resolución espacial |
+| `PreparedRayScene`, `MovingSurfaces`, máscaras | Sí | Sí → sí | Alturas independientes, huecos, diagonales y tapas | Conservar y asociar cada receptor a su material |
+| `sprites::Bank` | Sí | Anticipo de todas las poses → variantes utilizadas | Admite dimensiones y pivotes nativos | Cachear con su máscara, preservar escala y espejo |
+| `IndexedGridView`, `IndexedGridFrame`, `GridWallProfile` | Sí | Sin uso → prueba aislada | El perfil tabulado no consume la escena regional preparada | No sustituir los segmentos y volúmenes del juego |
+| `GridPlaneView` y proyección tabulada | Sí | Prueba técnica | Las dos mitades comparten profundidades y fase en el perfil considerado | Los extremos DOS se miden por separado |
+| `IndexedColumns`, `PreparedSpanScene` | Sí | Investigación | Componen muestras ya proyectadas | No aportan la preparación de la misma escena de bandas y regiones |
+| `IndexedRadiance` y emisión | Sí | Solo sonda en cuadrícula | Respuesta RGB opcional tras traducción | No inferir emisión de un blanco brillante |
+| `lighting::Field` y `RayLighting` | Sí | Inactivos | El camino de rayos exige verificar alturas y máscaras | Mantener el modo histórico sin respuesta moderna |
+| `gpu::SceneMaterials`, atlas y presentación | Sí | Catálogo de pared fijo → fuentes declaradas | Reutiliza el atlas al cambiar la selección | Invalidación por nivel, sin shaders nuevos |
+
+Véanse [la prueba técnica y los contratos por subsistema](../fidelity/indexed6.md), [los perfiles de proyección ensayados](../fidelity/uv6.md) y [la procedencia de filas](../fidelity/table6.md). Los shaders públicos de referencia se han inspeccionado en el árbol del productor. No forman parte de las dependencias de código del port.
+
+## Qué aportan otros consumidores
+
+* `ZeroToleranceRE/src/presentation/scene.cpp` conserva IDs de cara en `RayHit::type`, resuelve material y fase con `SceneStyle::wallMaterial` y comparte la descripción de escena. Sus pares, visión nocturna y traducciones por altura pertenecen a aquel formato. La convención útil aquí es el ID del receptor y el catálogo común.
+* `WrathOfEarthRE/src/resources/shade_tables.cpp`, `src/render/grid_resources.cpp` y `level_renderer.cpp` separan las tablas prestadas, `withCells`, selección de bandas, bancos y `IndexedGridFrame`. La iluminación moderna opcional enlaza `withRadiance`. Rampage puede adoptar la traducción sin asumir sus celdas, panorama y columnas. En el censo de Rampage solo 40 de 1.280 fotogramas CFA/DFA satisfacen las dimensiones del billboard tabulado.
+* `InExtremisPort/src/extremis/render/first_person/presentation/first_person_view.cpp` y `gpu_view.cpp` separan el campo clásico, la preparación de `WorldLights` y el catálogo de presentación. `scene/world_lights.cpp` muestra la política de fuentes y materiales del título. La residencia y el trabajo paralelo pertenecen al motor. No hay enlaces ni código importado de estos proyectos.
+
+## Respuestas de la revisión final
+
+| Nº | Respuesta y evidencia |
+|---|---|
+| 1 | Sí para traducción, publicación y muestreo de variantes. `core/graphics/indexed_lighting.h` y [indexed](../../tests/indexed.cpp) lo prueban. La combinación de muestras de pantalla DOS y geometría regional tiene límites adicionales. |
+| 2 | La geometría regional era apropiada. La selección de `View::lightField` como sustituto de la tabla y el enlace fijo de `renderCatalogWithRegions` impedían cambiar de traducción por cara. Véase [scene.cpp](../../src/scene.cpp). |
+| 3 | Sí en el paso de muestreo de TR-005. `Art::get` conservaba el original. La expansión con una paleta única dejaba al sombreado posterior únicamente canales y la cobertura. [materials](../../tests/materials.cpp) comprueba cuatro colores del fallo. |
+| 4 | `withCells`, `resolve`, `material`, el selector de `SceneStyle` y la lista de fuentes residentes de `gpu::SceneMaterials`. Véanse `SceneMaterials::bind` y `Scene::View::draw`. |
+| 5 | Sí. `tr::SceneMaterials` mantiene los objetos propietarios durante todo el préstamo de `IndexedLighting`. `table` y `materials` prueban lectura y resolución. |
+| 6 | Sí. `IndexedMaterial::rgba` y `replaceIndexed` producen los bancos que usa `RenderWorkers`. La comprobación de paleta se repite por texel mediante [probes.py](../../tools/tr006/probes.py). |
+| 7 | Sí para el resultado de la traducción en Metal. La escena real usa variantes traducidas antes de subir al atlas. El camino de resolución indexada en GPU de `IndexedGridScene` se ha ejecutado en [la prueba aislada](../fidelity/indexed6.md). No se atribuye al producto una consulta de la LUT en el fragment shader. |
+| 8 | Sí en datos y topología. [levels](../../tests/levels.cpp) mantiene los recuentos, [scene.cpp](../../src/scene.cpp) conserva bandas, máscaras y tapas. El recorte discreto sigue siendo diferente. |
+| 9 | No se añadió tecnología general paralela. La política de tabla en [lighting.h](../../src/simulation/lighting.h) es específica del formato. El contraste de aritmética DOS en [tools/tr006/uv](../../tools/tr006/uv) queda fuera del ejecutable. |
+| 10 | Sí. Se retiran la tabla de ganancias, su proyección en celdas artificiales y el recorrido anticipado de familias CFA sin colocación. Véanse `Field` y `Scene::View::sequence`. |
+| 11 | Código de producto en `src`, +408 y −122 líneas contra la copia congelada. Pruebas +523 y −15. CMake +6 y −4. Medido por `git diff --no-index --numstat`, separando herramientas, documentación y resultados. |
+| 12 | El consumidor conserva recursos, el lector acotado, significados de INF/MIF, estados del juego, distancias, caras, selección y fase de animación. Véanse [art](../../src/art.cpp), [levels](../../src/levels.cpp) y [shade_table](../../src/simulation/shade_table.cpp). |
+| 13 | Vortex aplica las traducciones, expande los planos de índices, gestiona materiales, proyección, profundidad, composición, trabajo paralelo y presentación. Pruebas `indexed`, `materials`, `scene_residency` y `vertical_regions`. |
+| 14 | Sí como punto de partida. Se conservan índices y máscaras, posiciones y radios. `IndexedRadiance` es opcional en la cuadrícula. `render/lighting.h` y `ray_lighting.cpp` permiten estudiar otra respuesta. La equivalencia de emisores y sombras con todas las alturas regionales no se ha probado. |
+| 15 | No. `CMakeLists.txt` enlaza el checkout local sin parches. La [comprobación de repositorios](../TR-006.md) incluye el Editor y su LevelKit. |
+
+## Alcance que falta y propuesta genérica, sin implementar
+
+La escena regional ejecuta `planes::projectRow`, toma una pareja `RegionMaterials` y muestrea con un único período de repetición. No hay una entrada para indicar dos extremos UV enteros por fila, una cadencia de dos columnas y selectores por intervalo proyectado. `WallSample` entrega una textura y una columna. La fila de ese material la elige el rasterizador. Una misma coordenada de material puede contribuir a dos píxeles consecutivos que requieren traducciones distintas por paridad de pantalla. Una textura inmutable por cara no puede por sí sola devolver ambos valores. El `sampleColumn` de los pares de borde tampoco expone toda la secuencia de filas. [Las dos caras de la reja](../fidelity/uv6.md) exhiben exactamente ese problema.
+
+`composeHorizontalSpan` puede recorrer incrementos ya calculados y `PreparedSpanScene::submitIndexed` puede presentar un lote completo. No existe en esta revisión una conversión pública de la escena de regiones, caras, tapas, puertas, máscaras y sprites en esos lotes con las mismas profundidades. El envío del lote tiene su propio destino y limpieza. Encadenar dos renders completos pierde la profundidad común. Preparar las muestras de cada píxel en el port requeriría suplir la proyección, recorte o composición que el contrato reserva al productor. La restricción es esa combinación concreta de interfaces. No es una ausencia de tecnología indexada.
+
+La ampliación mínima propuesta para Vortex consiste en aceptar en la escena regional un perfil opcional de muestreo. El perfil reutilizaría `IndexedLighting` y los handles residentes. Para los planos expondría filas UV fijas con repetición de muestra, extremos o incrementos y selectores de tramo para las dos alturas. Para las bandas expondría columnas proyectadas con U, fase V y una pareja de traducciones con fase de alternancia y clave fuente. El productor prepararía una sola vez los descriptores y los compartiría con CPU y GPU, conservando el orden de profundidad. Las constantes, tablas y etiquetas pertenecen al consumidor. Debe conservarse la ruta continua por defecto, mediante sobrecargas o un descriptor versionado para no imponer cambios de layout a los demás clientes.
+
+Como aceptación del cambio futuro se proponen pruebas de filas de altura desigual, coordenadas negativas, huecos que avanzan la paridad, coincidencia de texel en bordes exactos, recorte por ambos lados y profundidad de tapas, con el perfil activo y desactivado. No se ha implementado, solicitado al repositorio externo ni habilitado como modalidad adicional.

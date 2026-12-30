@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(RegionalConsumer LANGUAGES CXX)
+find_package(Vortex CONFIG REQUIRED COMPONENTS CPU GPU)
+message(STATUS "SDK ${Vortex_VARIANT} ${Vortex_SOURCE_FINGERPRINT}")
+add_executable(consumer main.cpp)
+target_compile_features(consumer PRIVATE cxx_std_17)
+set_target_properties(consumer PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(consumer PRIVATE Vortex::GPU)

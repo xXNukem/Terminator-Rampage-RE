@@ -1,0 +1,34 @@
+THE TERMINATOR: RAMPAGE RE   |   PUBLIC BETA 0.1.0-beta.1
+https://github.com/xXNukem/Terminator-Rampage-RE
+
+ENGLISH
+
+Extract the entire ZIP. Open TerminatorRampageRE.app on macOS or
+TerminatorRampageRE.exe on Windows. Keep SDL3.dll beside the EXE.
+
+Supply your own complete installed DOS game folder. Keep GLOBAL.BSA,
+GAME.MIF, RAMPAGE.EXE and the FLC movies together. The port looks for
+a RAMPAGE folder on your Desktop and offers a folder picker if needed.
+Use --browse to pick a different folder. No DOS emulator is required.
+
+Press O at the main menu for options. Use WASD to move, the mouse to turn,
+E to open the first door, left click to shoot and Esc to pause or save.
+Choose GAMEPLAY > MOVEMENT > DOS for the original strafe speeds.
+Use --renderer cpu for graphics compatibility or --original for 320x200.
+
+ESPAÑOL
+
+Extrae todo el ZIP. Abre TerminatorRampageRE.app en macOS o
+TerminatorRampageRE.exe en Windows. Conserva SDL3.dll junto al EXE.
+
+Necesitas tu instalación completa de DOS con GLOBAL.BSA, GAME.MIF,
+RAMPAGE.EXE y las películas FLC. El port busca la carpeta RAMPAGE en
+el escritorio. Si falta, podrás elegir otra. Usa --browse para cambiarla.
+
+Pulsa O en el menú para configurar el port. Usa WASD para moverte, el ratón
+para girar, E para abrir la primera puerta, clic izquierdo para disparar
+y Esc para pausar o guardar. GAMEPLAY > MOVEMENT > DOS conserva el paso
+lateral original. Usa --renderer cpu si hay problemas gráficos.
+
+https://github.com/xXNukem/Terminator-Rampage-RE/issues
+https://ko-fi.com/xxnukem
